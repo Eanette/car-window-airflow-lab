@@ -1,0 +1,3329 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>汽车开窗空气流通 · 互动实验台</title>
+<style>
+:root{
+  --bg:#0d1117; --panel:#161b22; --panel2:#0f151d; --line:#262d38; --line2:#1b222c;
+  --text:#e6edf3; --muted:#8b949e; --dim:#6b7580;
+  --cyan:#38bdf8; --amber:#fbbf24; --orange:#f97316; --purple:#a78bfa;
+  --green:#34d399; --red:#f87171;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0; color:var(--text); overflow:hidden;
+  background:radial-gradient(1100px 560px at 18% -12%, #12202f 0%, #0d1117 58%) fixed, var(--bg);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif;
+  font-size:13px; line-height:1.45; font-variant-numeric:tabular-nums;
+  -webkit-font-smoothing:antialiased;
+}
+button{font-family:inherit}
+#app{height:100vh;display:flex;flex-direction:column;padding:8px 12px 10px;overflow:hidden}
+
+/* ---------- header ---------- */
+#topbar{height:44px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 2px}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.brand svg{flex:none}
+.brand h1{font-size:16px;margin:0;letter-spacing:.3px;font-weight:650;white-space:nowrap}
+.brand p{margin:0;font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.head-tags{display:flex;gap:6px;flex:none}
+.tag{font-size:11px;color:var(--muted);border:1px solid var(--line);background:rgba(22,27,34,.8);padding:2px 9px;border-radius:999px;white-space:nowrap}
+#disclaimer{
+  flex:none;display:flex;align-items:center;gap:7px;font-size:11.5px;color:#d6bd85;
+  background:rgba(251,191,36,.065);border:1px solid rgba(251,191,36,.22);border-radius:7px;
+  padding:4px 10px;margin-bottom:8px;
+}
+#disclaimer svg{flex:none}
+
+/* ---------- main layout ---------- */
+#main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 404px;gap:10px}
+#leftCol{display:flex;flex-direction:column;gap:8px;min-height:0;min-width:0}
+.card{background:linear-gradient(180deg,#161b22,#141920);border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 18px rgba(0,0,0,.22)}
+
+/* ---------- scene card ---------- */
+#sceneCard{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+#sceneToolbar{display:flex;align-items:center;gap:10px;padding:6px 8px;border-bottom:1px solid var(--line2);flex-wrap:wrap;row-gap:5px}
+.tb-group{display:flex;align-items:center;gap:4px}
+.tb-label{font-size:10px;color:var(--dim);letter-spacing:.5px;margin-right:1px;white-space:nowrap}
+.btn{
+  appearance:none;background:#1a222e;border:1px solid #2b3646;color:#c4cfdb;font-size:11.5px;
+  padding:3px 8px;border-radius:6px;cursor:pointer;white-space:nowrap;line-height:1.5;transition:background .12s,border-color .12s,color .12s;
+}
+.btn:hover{background:#202a38;color:#e6edf3}
+.btn.on{background:rgba(56,189,248,.14);border-color:rgba(56,189,248,.55);color:#bae6fd}
+.btn.amber.on{background:rgba(251,191,36,.15);border-color:rgba(251,191,36,.6);color:#fde68a}
+.btn.ghost{background:transparent;border-color:#2b3646;color:var(--muted)}
+.spacer{flex:1}
+#abSwitch{display:none}
+#abSwitch.show{display:flex}
+#abSwitch .btn.on{background:rgba(56,189,248,.2);border-color:#38bdf8;color:#e0f2fe;font-weight:650}
+#abSwitch .btn.on[data-side="B"]{background:rgba(251,191,36,.18);border-color:#fbbf24;color:#fef3c7}
+
+#principleBar{
+  flex:none;display:flex;align-items:center;gap:8px;padding:5px 10px;border-bottom:1px solid var(--line2);
+  background:rgba(13,17,23,.55);font-size:12px;color:#cfd9e4;min-height:30px;
+}
+.pb-tag{flex:none;font-size:10px;color:#0b1220;background:linear-gradient(90deg,#7dd3fc,#38bdf8);padding:1px 6px;border-radius:4px;font-weight:700;letter-spacing:.5px}
+#principleText{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+
+#canvasWrap{position:relative;flex:1;min-height:0;background:radial-gradient(65% 75% at 50% 42%, #101a25 0%, #0b1017 72%)}
+#scene{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:default}
+#scene.rotating{cursor:grabbing}
+#viewBadge{
+  position:absolute;top:8px;left:50%;transform:translateX(-50%);font-size:11px;color:#cfe0f0;background:rgba(13,17,23,.74);
+  border:1px solid rgba(56,189,248,.28);border-radius:999px;padding:2px 10px;pointer-events:none;letter-spacing:.2px;white-space:nowrap;
+}
+#legend{
+  position:absolute;left:10px;bottom:8px;display:flex;align-items:center;gap:12px;font-size:10.5px;color:#aeb9c6;
+  background:rgba(13,17,23,.74);border:1px solid var(--line2);border-radius:8px;padding:4px 9px;pointer-events:none;flex-wrap:wrap;max-width:calc(100% - 200px);
+}
+#viewHint{
+  position:absolute;right:10px;bottom:8px;font-size:10.5px;color:#9fb0c2;background:rgba(13,17,23,.74);
+  border:1px solid var(--line2);border-radius:8px;padding:4px 9px;pointer-events:none;white-space:nowrap;
+}
+#fpExit{
+  position:absolute;right:10px;top:8px;display:none;font-size:11px;padding:4px 10px;z-index:3;
+}
+#fpExit.show{display:inline-flex;align-items:center;gap:4px}
+.lg-item{display:flex;align-items:center;gap:5px;white-space:nowrap}
+.lg-bar{width:112px;height:7px;border-radius:4px;background:linear-gradient(90deg,#0a3352 0%,#38bdf8 25%,#fbbf24 50%,#fb923c 75%,#f97316 100%);border:1px solid rgba(255,255,255,.08)}
+.lg-dot{width:7px;height:7px;border-radius:50%;display:inline-block}
+.lg-cloud{width:22px;height:12px;border-radius:50%;display:inline-block;flex:none}
+.lg-cloud.pos{background:radial-gradient(ellipse at 40% 55%, rgba(255,214,140,.98) 0%, rgba(250,160,70,.75) 45%, rgba(249,115,22,0) 72%),radial-gradient(ellipse at 68% 42%, rgba(253,186,116,.9) 0%, rgba(249,115,22,0) 62%)}
+.lg-cloud.neg{background:radial-gradient(ellipse at 40% 55%, rgba(190,238,255,.98) 0%, rgba(96,190,250,.78) 45%, rgba(56,189,248,0) 72%),radial-gradient(ellipse at 68% 42%, rgba(147,214,255,.9) 0%, rgba(56,189,248,0) 62%)}
+
+/* ---------- control deck ---------- */
+#controlDeck{flex:none;padding:8px 10px 9px;display:flex;flex-direction:column;gap:7px}
+#deckTop{display:flex;gap:12px;align-items:stretch}
+.ctrl-speed{width:236px;flex:none;display:flex;flex-direction:column;justify-content:center;gap:1px}
+.ctrl-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.ctrl-head label{font-size:11.5px;color:var(--muted);white-space:nowrap}
+.ctrl-head output{font-weight:650;color:#e6edf3;white-space:nowrap}
+.ctrl-speed .ctrl-head output{font-size:15px}
+.ticks{display:flex;justify-content:space-between;font-size:10px;color:var(--dim);padding:0 2px;margin-top:-1px}
+input[type=range]{
+  -webkit-appearance:none;appearance:none;width:100%;height:18px;background:transparent;cursor:pointer;margin:0;display:block;
+}
+input[type=range]::-webkit-slider-runnable-track{
+  height:5px;border-radius:3px;
+  background:linear-gradient(90deg,var(--accent,#38bdf8) 0%,var(--accent,#38bdf8) var(--fill,50%),#263041 var(--fill,50%),#263041 100%);
+}
+input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none;width:14px;height:14px;margin-top:-4.5px;border-radius:50%;
+  background:#eef4fa;border:2px solid var(--accent,#38bdf8);box-shadow:0 0 0 3px rgba(56,189,248,.14);
+}
+input[type=range]::-moz-range-track{height:5px;border-radius:3px;background:#263041}
+input[type=range]::-moz-range-progress{height:5px;border-radius:3px;background:var(--accent,#38bdf8)}
+input[type=range]::-moz-range-thumb{width:12px;height:12px;border-radius:50%;background:#eef4fa;border:2px solid var(--accent,#38bdf8)}
+input[type=range]:focus{outline:none}
+input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 4px rgba(56,189,248,.35)}
+
+#winGrid{flex:1;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;min-width:0}
+.win-card{border:1px solid var(--line2);background:rgba(13,17,23,.5);border-radius:8px;padding:4px 6px 2px;display:flex;flex-direction:column;gap:1px;min-width:0}
+.wc-head{display:flex;align-items:center;gap:5px}
+.wc-name{font-size:11px;color:var(--muted);flex:1;white-space:nowrap;overflow:hidden}
+.wc-name b{color:#e6edf3;font-weight:650;margin-right:2px;font-size:11.5px}
+.wc-val{font-size:12.5px;font-weight:650;min-width:36px;text-align:right}
+.wc-toggle{
+  appearance:none;border:1px solid #2b3646;background:#1a222e;color:#c4cfdb;font-size:10.5px;line-height:1.5;
+  padding:0 6px;border-radius:5px;cursor:pointer;
+}
+.wc-toggle.on{background:rgba(56,189,248,.14);border-color:rgba(56,189,248,.5);color:#bae6fd}
+
+#deckMid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.env-ctl{min-width:0;display:flex;flex-direction:column;gap:0}
+.env-sub{font-size:10px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:-1px}
+.env-ctl .only-vis{font-size:9.5px;color:#fcd34d;border:1px solid rgba(251,191,36,.4);border-radius:4px;padding:0 4px;margin-left:4px}
+
+#presetBar{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+.preset{
+  flex:1;min-width:0;appearance:none;display:flex;align-items:center;justify-content:center;gap:4px;
+  background:#171f2a;border:1px solid #273242;color:#c4cfdb;font-size:11px;padding:4px 2px;border-radius:7px;cursor:pointer;
+  white-space:nowrap;overflow:hidden;transition:background .12s,border-color .12s;
+}
+.preset:hover{background:#1d2735;color:#e6edf3}
+.preset .p-idx{font-size:9.5px;color:#8fa2b6;background:rgba(255,255,255,.06);border-radius:4px;padding:0 4px;flex:none}
+.preset.on{background:rgba(251,191,36,.13);border-color:rgba(251,191,36,.6);color:#fde68a}
+.preset.on .p-idx{background:rgba(251,191,36,.25);color:#fde68a}
+
+/* ---------- right panel ---------- */
+#panel{display:flex;flex-direction:column;gap:8px;overflow-y:auto;min-height:0;padding-right:2px;scrollbar-width:thin;scrollbar-color:#2b3646 transparent}
+#panel::-webkit-scrollbar{width:6px}
+#panel::-webkit-scrollbar-thumb{background:#2b3646;border-radius:3px}
+#panelDynamic{display:flex;flex-direction:column;gap:8px}
+.sec{padding:9px 11px 10px}
+.sec-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px}
+.sec-title{font-size:11px;color:var(--muted);letter-spacing:.4px;display:flex;align-items:center;gap:6px}
+.sec-title .live-dot{width:6px;height:6px;border-radius:50%;background:var(--green);box-shadow:0 0 6px rgba(52,211,153,.8);flex:none}
+.sec-title .live-dot.paused{background:var(--dim);box-shadow:none}
+.sec-note{font-size:10.5px;color:var(--dim)}
+.dir-main{font-size:13.5px;font-weight:620;color:#eef4fa;line-height:1.5}
+.dir-sub{font-size:11.5px;color:var(--muted);margin-top:2px;line-height:1.45}
+.dir-row + .dir-row{margin-top:6px;padding-top:6px;border-top:1px dashed var(--line2)}
+.dir-side{display:inline-flex;align-items:center;justify-content:center;width:17px;height:17px;border-radius:5px;font-size:10.5px;font-weight:700;margin-right:5px;vertical-align:1px}
+.side-a{background:rgba(56,189,248,.18);color:#7dd3fc}
+.side-b{background:rgba(251,191,36,.16);color:#fcd34d}
+
+.metric{padding:7px 11px 8px;display:flex;flex-direction:column;gap:1px}
+.m-top{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.m-title{font-size:11.5px;color:var(--muted);white-space:nowrap}
+.m-val{font-size:19px;font-weight:680;letter-spacing:.2px;white-space:nowrap;line-height:1.25}
+.m-val .u{font-size:11.5px;font-weight:500;color:var(--muted);margin-left:3px}
+.m-sub{font-size:10.8px;color:var(--muted);line-height:1.45}
+.m-sub .em{color:#c9d4e0}
+.chip{display:inline-flex;align-items:center;font-size:10.5px;padding:0 6px;border-radius:999px;border:1px solid;margin-left:4px;vertical-align:1px;white-space:nowrap;line-height:1.55}
+.chip.warn{color:#fdba74;border-color:rgba(249,115,22,.5);background:rgba(249,115,22,.12)}
+.chip.dust{color:#c4b5fd;border-color:rgba(167,139,250,.5);background:rgba(167,139,250,.12)}
+.chip.green{color:#86efac;border-color:rgba(52,211,153,.45);background:rgba(52,211,153,.10)}
+.chip.gray{color:var(--muted);border-color:var(--line);background:rgba(255,255,255,.03)}
+
+.cmp-row{display:flex;align-items:baseline;gap:6px;margin-top:2px}
+.cmp-side{display:inline-flex;align-items:center;justify-content:center;width:17px;height:17px;border-radius:5px;font-size:10.5px;font-weight:700;flex:none;align-self:center}
+.cmp-val{font-size:15px;font-weight:660;min-width:62px;text-align:right;white-space:nowrap}
+.cmp-unit{font-size:10.5px;color:var(--muted);white-space:nowrap}
+
+#trendCanvas{width:100%;height:96px;display:block;margin-top:2px}
+.trend-legend{display:flex;gap:9px;font-size:10.5px;color:var(--muted);align-items:center}
+.trend-legend i{display:inline-block;width:12px;height:2.5px;border-radius:2px;margin-right:4px;vertical-align:2px}
+.trend-foot{font-size:10.5px;color:var(--dim);margin-top:1px;line-height:1.45}
+
+.cf-row{padding:5px 0;border-top:1px dashed var(--line2)}
+.cf-row:first-child{border-top:none;padding-top:1px}
+.cf-head{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px}
+.cf-name{color:#cfd9e4;white-space:nowrap}
+.cf-lvl{font-weight:650;padding:0 8px;border-radius:999px;font-size:11px;border:1px solid;white-space:nowrap}
+.lv-good{color:#7dd3fc;border-color:rgba(56,189,248,.4);background:rgba(56,189,248,.08)}
+.lv-mid{color:#fcd34d;border-color:rgba(251,191,36,.42);background:rgba(251,191,36,.09)}
+.lv-bad{color:#fdba74;border-color:rgba(249,115,22,.5);background:rgba(249,115,22,.12)}
+.lv-mute{color:var(--muted);border-color:var(--line);background:rgba(255,255,255,.03)}
+.cf-reason{font-size:10.8px;color:var(--muted);margin-top:2px;line-height:1.45}
+.cf-cmp{display:flex;gap:10px;font-size:11px;color:var(--muted);margin-top:1px}
+
+details.note{font-size:11px;color:var(--muted)}
+details.note summary{cursor:pointer;color:#9fb0c3;font-size:11.5px;padding:8px 11px;list-style:none;display:flex;gap:6px;align-items:center;user-select:none}
+details.note summary::-webkit-details-marker{display:none}
+details.note summary::before{content:"▸";color:var(--dim);font-size:10px}
+details.note[open] summary::before{content:"▾"}
+details.note ul{margin:0;padding:0 12px 10px 26px;display:flex;flex-direction:column;gap:4px;line-height:1.55}
+details.note b{color:#c9d4e0;font-weight:600}
+details.note code{font-family:ui-monospace,Consolas,monospace;font-size:10.5px;color:#a5c8e8;background:rgba(56,189,248,.07);padding:0 3px;border-radius:3px}
+
+/* ---------- narrow layout ---------- */
+@media (max-width:1023px){
+  body{overflow:auto}
+  #app{height:auto;min-height:100vh;overflow:visible}
+  #main{grid-template-columns:1fr}
+  #sceneCard{flex:none}
+  #canvasWrap{flex:none;height:56vw;min-height:320px;max-height:520px}
+  #panel{overflow:visible;max-height:none}
+  #principleText{white-space:normal}
+  .head-tags{display:none}
+}
+@media (max-width:720px){
+  #deckTop{flex-direction:column}
+  .ctrl-speed{width:auto}
+  #winGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #deckMid{grid-template-columns:1fr}
+  #presetBar{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="topbar">
+    <div class="brand">
+      <svg width="30" height="30" viewBox="0 0 30 30" fill="none" aria-hidden="true">
+        <rect x="1" y="1" width="28" height="28" rx="7" fill="#101a25" stroke="#2b3646"/>
+        <path d="M6 13h11a3 3 0 1 0-3-3" stroke="#38bdf8" stroke-width="1.6" stroke-linecap="round"/>
+        <path d="M5 17h16a3 3 0 1 1-3 3" stroke="#fbbf24" stroke-width="1.6" stroke-linecap="round"/>
+        <path d="M8 21h7" stroke="#f97316" stroke-width="1.6" stroke-linecap="round"/>
+      </svg>
+      <div>
+        <h1>汽车开窗空气流通 · 互动实验台</h1>
+        <p>0–160 km/h · 四窗 + 天窗独立开合 · 气流 / 压力 / 颗粒物实时联动</p>
+      </div>
+    </div>
+    <div class="head-tags">
+      <span class="tag">单文件 · 可离线运行</span>
+      <span class="tag">简化气动模型 · 量级估算</span>
+    </div>
+  </header>
+
+  <div id="disclaimer" role="note">
+    <svg width="13" height="13" viewBox="0 0 13 13" fill="none" aria-hidden="true"><path d="M6.5 1.2 12 11H1L6.5 1.2Z" stroke="#fbbf24" stroke-width="1.2" stroke-linejoin="round"/><path d="M6.5 5v2.8M6.5 9.4v.1" stroke="#fbbf24" stroke-width="1.3" stroke-linecap="round"/></svg>
+    <span>精度声明：本页为定性示意 + 量级估算，基于简化气动模型，非 CFD 工程仿真结果，不可用于车辆设计或安全判断。</span>
+  </div>
+
+  <main id="main">
+    <section id="leftCol">
+      <div class="card" id="sceneCard">
+        <div id="sceneToolbar">
+          <div class="tb-group" id="viewSwitch">
+            <span class="tb-label">视角</span>
+            <button class="btn on" data-view="side" title="侧视预设（画布内按住鼠标中键拖动可自由旋转）">侧视剖面</button>
+            <button class="btn" data-view="top" title="俯视预设（画布内按住鼠标中键拖动可自由旋转）">俯视</button>
+            <button class="btn" data-view="iso" title="3D 透视预设（画布内按住鼠标中键拖动可自由旋转）">3D 透视</button>
+          </div>
+          <div class="tb-group" id="layerToggles">
+            <span class="tb-label">图层</span>
+            <button class="btn on" data-layer="stream" title="气流线条：线的走向与流动亮段表示方向，颜色表示速度">流线</button>
+            <button class="btn on" data-layer="particles" title="浮尘 / 扬尘粒子随气流运动">粒子</button>
+            <button class="btn on" data-layer="pressure" title="正压（暖色）与负压（冷色）云雾图，颜色越浓越强；附关键点压力数值">压力云雾</button>
+            <button class="btn on" data-layer="notes">注解</button>
+            <button class="btn on" data-layer="detail" title="显示/隐藏写实细节（车内饰件、人体五官、第一人称路面流动与自身手臂等）；关闭后只保留车身与气流数据">细节</button>
+          </div>
+          <div class="tb-group" id="playCtl">
+            <button class="btn" id="playBtn">暂停</button>
+            <button class="btn" id="slowBtn" title="仅放慢动画播放，不改变物理数值">0.25× 慢放</button>
+            <button class="btn ghost" id="resetBtn" title="恢复默认工况并清空浓度趋势">重置</button>
+          </div>
+          <span class="spacer"></span>
+          <div class="tb-group" id="abSwitch">
+            <span class="tb-label">正在编辑</span>
+            <button class="btn on" data-side="A">A</button>
+            <button class="btn" data-side="B">B</button>
+          </div>
+          <button class="btn amber" id="compareBtn" title="A/B 双视图并排对比">A/B 对比</button>
+        </div>
+        <div id="principleBar"><span class="pb-tag">原理</span><span id="principleText"></span></div>
+        <div id="canvasWrap">
+          <canvas id="scene"></canvas>
+          <div id="viewBadge">侧视剖面 · 工况 A</div>
+          <div id="legend">
+            <span class="lg-item">线条＝气流方向 · 颜色＝速度 0<span class="lg-bar"></span>45 m/s</span>
+            <span class="lg-item"><i class="lg-cloud pos"></i>正压云雾（越浓越强）</span>
+            <span class="lg-item"><i class="lg-cloud neg"></i>负压云雾（越浓越强）</span>
+            <span class="lg-item"><i class="lg-dot" style="background:#e2cfb2"></i>车内浮尘</span>
+            <span class="lg-item"><i class="lg-dot" style="background:#a78bfa"></i>外部扬尘</span>
+          </div>
+          <div id="viewHint">中键拖动旋转视角 · 滚轮缩放</div>
+          <button id="fpExit" class="btn amber" title="退出第一人称，回到车外轨道视角">退出第一视角（Esc）</button>
+        </div>
+      </div>
+
+      <div class="card" id="controlDeck">
+        <div id="deckTop">
+          <div class="ctrl-speed">
+            <div class="ctrl-head"><label for="vSlider">车速 v</label><output id="vOut">80 km/h · 22.2 m/s</output></div>
+            <input type="range" id="vSlider" min="0" max="160" step="1" value="80">
+            <div class="ticks"><span>0</span><span>40</span><span>80</span><span>120</span><span>160 km/h</span></div>
+          </div>
+          <div id="winGrid"></div>
+        </div>
+        <div id="deckMid">
+          <div class="env-ctl">
+            <div class="ctrl-head"><label for="cleanSlider">车内初始清洁度</label><output id="cleanOut">75%</output></div>
+            <input type="range" id="cleanSlider" min="0" max="100" step="5" value="75" style="--accent:#e2cfb2">
+            <div class="env-sub" id="cleanSub">初始悬浮颗粒物 ≈ 23.5 μg/m³（100 = 洁净，0 = 明显积尘）</div>
+          </div>
+          <div class="env-ctl">
+            <div class="ctrl-head"><label for="dustSlider">车外扬尘 / 空气质量</label><output id="dustOut">30%</output></div>
+            <input type="range" id="dustSlider" min="0" max="100" step="5" value="30" style="--accent:#a78bfa">
+            <div class="env-sub" id="dustSub">车外颗粒物 ≈ 54 μg/m³（0 = 洁净，100 = 重度扬尘）</div>
+          </div>
+          <div class="env-ctl">
+            <div class="ctrl-head"><label for="gainSlider">可视化增益<span class="only-vis">仅视觉</span></label><output id="gainOut">1.0×</output></div>
+            <input type="range" id="gainSlider" min="0.5" max="2" step="0.1" value="1" style="--accent:#fbbf24">
+            <div class="env-sub">只调节粒子密度与轨迹亮度，不改变任何物理数值</div>
+          </div>
+          <div class="env-ctl">
+            <div class="ctrl-head"><label for="densitySlider">流线密度<span class="only-vis">仅视觉</span></label><output id="densityOut">1.0×</output></div>
+            <input type="range" id="densitySlider" min="0.3" max="2" step="0.1" value="1" style="--accent:#38bdf8">
+            <div class="env-sub">调节气流线条的疏密，不改变任何物理数值</div>
+          </div>
+        </div>
+        <div id="presetBar"></div>
+      </div>
+    </section>
+
+    <aside id="panel">
+      <div id="panelDynamic"></div>
+      <details class="card note" id="modelNote">
+        <summary>模型口径与公式（量级估算，可展开核对）</summary>
+        <ul>
+          <li><b>相对风速</b>：v/3.6（m/s）；<b>动压</b>：q = ½·ρ·(v/3.6)²，ρ = 1.225 kg/m³（160 km/h → 1209.9 Pa）。</li>
+          <li><b>换气率 ACH</b>：ACH = η·g·Cd·Ae·√(2ΔP/ρ)·3600/V。Ae 为进气面积（前侧窗 + 车身等效缝隙 0.10 m²）与排气面积（后侧窗 + 天窗 + 缝隙）的串联等效面积；ΔP = (Cp前 − Cp排气加权)·q（仅侧后窗排气时为 0.70q，天窗参与排气时车顶 Cp −0.30 计入排气加权）；Cd = 0.65；V = 3.4 m³；η = 2.34%（置换效率标定：四窗全开 100 km/h ≈ 95 次/小时）。开度通过 g = A/(A+0.02 m²) 平滑归零；单开单前窗 ×0.50（正压振荡、净流量受限）、单开单后窗 ×0.90、仅后部双窗 ×0.85、仅前部双窗 ×0.55、同侧双窗 ×0.70（气流贴同侧通过、对侧与后排混合差）、仅开天窗 ×0.88、前窗 + 天窗 ×0.95（前窗进气、车顶抽气）、后窗 + 天窗 ×0.88（双排出口）。天窗开口面积按 0.24 m² 计（滑开后由前缘向后开启）。</li>
+          <li><b>风噪</b>：N = 10·lg(10^(N车厢/10) + 10^(N开窗/10))；N车厢 = 20.7 + 23.3·lg(v)；N开窗 = 6.4 + 40.2·lg(v) + 开度修正 10·lg((A/0.84)^1.15) + 风靴低频共振项（最多 +3.5 dB(A)，A 含天窗开口面积）。低频项按风靴强度系数计入：单后窗 1.0、单开天窗 1.0、单前窗 0.8、后窗 + 天窗 0.55、双后窗 0.5、双前窗 0.35、前窗 + 天窗 0.25。</li>
+          <li><b>风靴效应归属</b>：真实车辆中只开一个后窗（或只开天窗）最易激发 10–25 Hz 的 Helmholtz 空腔共振（“直升机式”轰鸣、压耳），本页取约 15 Hz；单开前窗同样存在开口剪切振荡并叠加前窗直吹，但典型程度略低；多开一扇窗（含天窗）泄压即可显著削弱。后窗 / 天窗在风靴工况下仍标注“出气”（净流出），只是流量以约 15 Hz 脉动。</li>
+          <li><b>吹拂感</b>：按前窗开度估算乘员区来流（≈0.28·v·前左开度 + 0.12·v·前右开度）；前窗全开时风感与后窗 / 天窗是否开启关系不大，后窗与天窗主要负责泄压与贯穿换气（天窗抽风路径经过头顶、不直吹乘员）。</li>
+          <li><b>颗粒物浓度</b>：dc/dt = ACH/3600·(c来流 − c) + 扬尘源 − 沉降。c车外 = 扬尘% × 180 μg/m³；回吸系数 = 1.1·(v/160)^1.3·后窗面积占比，令 c来流 = c车外·(1+回吸系数)（把尾流负压回吸折算进等效来流浓度，不改变后窗「出气」方向）；扬尘源 = (1−清洁度)·2.0·(v/160)^1.7·√(A/0.84)；沉降速率 0.006 /s。初始浓度 = 6 + (1−清洁度)×70 μg/m³。</li>
+          <li><b>表面压力系数 Cp</b>（典型乘用车量级）：车头滞止 +1.0、发动机盖 +0.35~+0.45、前侧窗 +0.30、车顶（天窗）+0.0~−0.30（本页取 −0.30）、后侧窗 −0.40、后窗 −0.50、车尾 −0.35；车内压力系数按各开口（含天窗）与缝隙面积加权。</li>
+          <li><b>时间</b>：流动动画按 0.065× 减速显示（0.25× 慢放再 ÷4）；浓度与 30 秒折线按真实秒演化。风靴振荡约 15 Hz。</li>
+          <li><b>近似的边界</b>：真实整车气动高度依赖车型、开度与风向，同一窗口上也可能同时存在局部进出；本页按“前窗进、后窗 / 天窗出”的净流向简化，天窗按车顶负压抽风口处理且不区分翘起 / 全滑两种机械形式，把乘员舱视为单区混合腔体并用经验系数换算，数值只用于量级比较。</li>
+        </ul>
+      </details>
+    </aside>
+  </main>
+</div>
+
+<script>
+'use strict';
+/* =====================================================================
+   0. 工具函数
+   ===================================================================== */
+const $ = (s, el) => (el || document).querySelector(s);
+const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+const lerp = (a, b, t) => a + (b - a) * t;
+const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const f1 = x => (Math.round(x * 10) / 10).toFixed(1);
+const f2 = x => (Math.round(x * 100) / 100).toFixed(2);
+const f0 = x => String(Math.round(x));
+const sgnStr = (x, d) => (x >= 0 ? '+' : '−') + Math.abs(x).toFixed(d == null ? 1 : d);
+const dbSum = (a, b) => 10 * Math.log10(Math.pow(10, a / 10) + Math.pow(10, b / 10));
+const dbSub = (a, b) => 10 * Math.log10(Math.max(1e-9, Math.pow(10, a / 10) - Math.pow(10, b / 10)));
+
+function hexRgb(hex) {
+  const n = parseInt(hex.slice(1), 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+function mixRgb(a, b, t) { t = clamp(t, 0, 1); return [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)]; }
+function rgba(c, a) { return 'rgba(' + Math.round(c[0]) + ',' + Math.round(c[1]) + ',' + Math.round(c[2]) + ',' + a + ')'; }
+
+/* 气流速度色标：0–45 m/s；低速=#38bdf8，中速=#fbbf24，高速=#f97316 */
+const SPEED_STOPS = [
+  [0, hexRgb('#0a3352')],
+  [11.25, hexRgb('#38bdf8')],
+  [22.5, hexRgb('#fbbf24')],
+  [33.75, hexRgb('#fb923c')],
+  [45, hexRgb('#f97316')]
+];
+function speedRgb(s) {
+  s = clamp(s, 0, 45);
+  for (let i = 0; i < SPEED_STOPS.length - 1; i++) {
+    const a = SPEED_STOPS[i], b = SPEED_STOPS[i + 1];
+    if (s <= b[0]) return mixRgb(a[1], b[1], (s - a[0]) / (b[0] - a[0]));
+  }
+  return SPEED_STOPS[SPEED_STOPS.length - 1][1];
+}
+/* 压力色：正压=琥珀→橙红（高压），负压=青蓝（低压） */
+const CP_POS0 = hexRgb('#fbbf24'), CP_POS1 = hexRgb('#f97316'), CP_NEG = hexRgb('#38bdf8'), CP_NEG2 = hexRgb('#60a5fa');
+function pressureRgb(cp) {
+  if (cp >= 0) return mixRgb(CP_POS0, CP_POS1, clamp(cp, 0, 1));
+  return mixRgb(CP_NEG, CP_NEG2, clamp(-cp * 1.4, 0, 1));
+}
+
+/* =====================================================================
+   1. 物理常数与几何（国际单位制；x：车头→车尾，y：左(−)/右(+)，z：上）
+   ===================================================================== */
+const RHO = 1.225;          // kg/m³ 空气密度
+const CD = 0.65;            // 窗口孔口流量系数
+const CABIN_VOL = 3.4;      // m³ 乘员舱体积（SUV 量级）
+const A_LEAK = 0.10;        // m² 车身等效泄漏面积（门封、通风道等）
+const GATE_K = 0.02;        // m² 开度平滑归零参数
+const ETA_EXCH = 0.02342;   // 座舱置换效率（标定：四窗全开 100 km/h ≈ 95 次/小时）
+const CP_F = 0.30;          // 前侧窗外表面压力系数（相对正压）
+const CP_R = -0.40;         // 后侧窗外表面压力系数（负压区）
+const CP_ROOF = -0.30;      // 车顶（天窗）外表面压力系数（负压区）
+const TS = 0.065;           // 动画减速倍率（仅视觉）
+const SETTLE_RATE = 0.006;  // 1/s 悬浮颗粒物自然沉降速率
+const BUFFET_HZ = 15;       // 风靴效应压力脉动频率（Hz，量级）
+
+const WKEYS = ['fl', 'fr', 'rl', 'rr'];            // 四个侧窗
+const ALLW = ['fl', 'fr', 'rl', 'rr', 'sr'];       // 含天窗的全部开口
+const WNAME = { fl: '前左', fr: '前右', rl: '后左', rr: '后右', sr: '' };
+const WSHORT = { fl: 'FL', fr: 'FR', rl: 'RL', rr: 'RR', sr: '天窗' };
+const WIN = {
+  fl: { x0: 1.80, x1: 2.62, sill: 1.02, top: 1.50, area: 0.22, side: -1 },
+  fr: { x0: 1.80, x1: 2.62, sill: 1.02, top: 1.50, area: 0.22, side: 1 },
+  rl: { x0: 2.72, x1: 3.52, sill: 1.02, top: 1.48, area: 0.20, side: -1 },
+  rr: { x0: 2.72, x1: 3.52, sill: 1.02, top: 1.48, area: 0.20, side: 1 },
+  sr: { x0: 2.02, x1: 2.70, y0: -0.36, y1: 0.36, z: 1.585, area: 0.24, side: 0 }   // 车顶天窗（滑开时由前缘向后开启）
+};
+const CAR = {
+  cabin: { x0: 1.38, x1: 3.86, y0: -0.84, y1: 0.84, z0: 0.50, z1: 1.54 }
+};
+const REGIME_LABEL = {
+  closed: '车窗全关', singleFront: '仅开单前窗', singleRear: '仅开单后窗', diagonal: '对角开窗',
+  sameSide: '同侧双窗', allFour: '四窗全开', frontPair: '双前窗', rearPair: '双后窗', mixed: '混合组合',
+  sunroofOnly: '仅开天窗', frontRoof: '前窗+天窗', rearRoof: '后窗+天窗'
+};
+const ST_NAME = { in: '进气', out: '出气', osc: '交替振荡', closed: '关闭' };
+
+/* =====================================================================
+   2. 物理模型：由状态 {v, fl, fr, rl, rr, sr, clean, dust} 推导全部指标
+   ===================================================================== */
+function initConc(clean) { return 6 + (1 - clean / 100) * 70; }
+
+const REGIME_K = { closed: 0, singleFront: 1.55, singleRear: 1.15, diagonal: 1.45, sameSide: 1.40, allFour: 1.0, frontPair: 1.05, rearPair: 0.85, mixed: 1.2, sunroofOnly: 1.10, frontRoof: 1.15, rearRoof: 1.05 };
+const REGIME_VORTEX = { closed: 0, singleFront: 0.55, singleRear: 1.5, diagonal: 1.0, sameSide: 0.75, allFour: 1.15, frontPair: 0.35, rearPair: 1.2, mixed: 0.9, sunroofOnly: 0.95, frontRoof: 0.9, rearRoof: 1.1 };
+// 风靴（空腔共振）强度系数与归属开口
+const BUFFET_BASE = { singleRear: 1.0, sunroofOnly: 1.0, singleFront: 0.8, rearRoof: 0.55, rearPair: 0.5, frontPair: 0.35, frontRoof: 0.25 };
+const BUFFET_SIDE = { singleRear: 'rear', rearPair: 'rear', rearRoof: 'rear', sunroofOnly: 'roof', singleFront: 'front', frontPair: 'front', frontRoof: 'front' };
+// 舱内横向偏流增益 / 湍流强度 / 纵向漂移系数（按工况）
+const LAT_GAIN = { diagonal: 0.62, sameSide: 0.10, singleRear: 0.28, rearPair: 0.30, mixed: 0.45, sunroofOnly: 0.20, frontRoof: 0.35, rearRoof: 0.30 };
+const TURB_K = { closed: 0, allFour: 1.2, diagonal: 1.0, sameSide: 1.0, mixed: 1.0, frontPair: 1.0, rearPair: 1.0, singleRear: 0.35, singleFront: 0.55, sunroofOnly: 0.40, rearRoof: 0.80, frontRoof: 0.90 };
+const DRIFT_K = { closed: 1.0, allFour: 1.0, diagonal: 1.0, sameSide: 1.0, mixed: 1.0, frontPair: 1.0, singleFront: 0.42, rearPair: 0.68, singleRear: 0.72, sunroofOnly: 0.50, rearRoof: 0.72, frontRoof: 1.0 };
+
+const DEFAULT_STATE = { v: 80, fl: 0, fr: 0, rl: 0, rr: 0, sr: 0, clean: 75, dust: 30 };   // 默认：车窗与天窗全关
+const winStatus = dc => (dc > 0.03 ? 'in' : dc < -0.03 ? 'out' : 'osc');
+
+function computePhysics(s) {
+  const v = clamp(+s.v, 0, 160), vms = v / 3.6, q = 0.5 * RHO * vms * vms;
+  const openFrac = {}, area = {};
+  for (const k of ALLW) { openFrac[k] = clamp((+s[k] || 0) / 100, 0, 1); area[k] = WIN[k].area * openFrac[k]; }
+  const A_Ft = area.fl + area.fr, A_Rt = area.rl + area.rr, A_St = area.sr, A_W = A_Ft + A_Rt + A_St;
+  const sideOpen = WKEYS.filter(k => area[k] > 1e-9).length;
+  const openCount = ALLW.filter(k => area[k] > 1e-9).length;
+  const cross = Math.min(area.fl, area.rr) + Math.min(area.fr, area.rl);
+  const same = Math.min(area.fl, area.rl) + Math.min(area.fr, area.rr);
+  const roofOpen = A_St > 1e-9;
+
+  // ---- 气流形态分类（典型情形按规则表；其余按面积加权 + 压差推断；天窗作为车顶负压排出口）----
+  let regime, eff;
+  if (openCount === 0) { regime = 'closed'; eff = 0; }
+  else if (A_Ft > 1e-9 && A_Rt > 1e-9) {
+    if (sideOpen === 4) { regime = 'allFour'; eff = 1.0; }
+    else if (cross > 1e-9 && same < 1e-9) { regime = 'diagonal'; eff = 1.0; }
+    else if (same > 1e-9 && cross < 1e-9) { regime = 'sameSide'; eff = 0.70; }
+    else { regime = 'mixed'; eff = 0.55 + 0.45 * cross / (cross + same); }
+    if (roofOpen) eff = Math.min(1.0, eff + 0.05);     // 天窗作额外负压排出口
+  } else if (A_Ft > 1e-9) {
+    if (roofOpen) { regime = 'frontRoof'; eff = 0.95; }          // 前侧窗进气 + 天窗抽气
+    else if (sideOpen === 2) { regime = 'frontPair'; eff = 0.55; }
+    else { regime = 'singleFront'; eff = 0.50; }
+  } else if (A_Rt > 1e-9) {
+    if (roofOpen) { regime = 'rearRoof'; eff = 0.88; }           // 后侧窗 + 天窗双排出口
+    else if (sideOpen === 2) { regime = 'rearPair'; eff = 0.85; }
+    else { regime = 'singleRear'; eff = 0.90; }
+  } else { regime = 'sunroofOnly'; eff = 0.88; }                 // 仅开天窗：车顶负压抽气
+  const inferred = (regime === 'mixed' || regime === 'frontPair' || regime === 'rearPair');
+  const regimeText = REGIME_LABEL[regime] + (roofOpen && A_Ft > 1e-9 && A_Rt > 1e-9 ? '＋天窗' : '');
+
+  // ---- 换气率 ACH ----
+  const gate = A_W / (A_W + GATE_K);
+  const Ain = A_Ft + A_LEAK, Aout = A_Rt + A_St + A_LEAK, Ae = Ain * Aout / (Ain + Aout);
+  const cpEx = (A_Rt * CP_R + A_St * CP_ROOF + A_LEAK * CP_R) / Math.max(1e-9, A_Rt + A_St + A_LEAK);   // 排气侧加权 Cp（仅侧后窗时 = CP_R）
+  const dCpDrive = CP_F - cpEx;                       // 仅侧后窗排气时 = 0.70
+  const veff = Math.sqrt(2 * dCpDrive * q / RHO);     // 车外由前向后的等效驱动流速
+  const ach = (A_W > 1e-9 && v > 0)
+    ? ETA_EXCH * gate * CD * Ae * veff * 3600 / CABIN_VOL * eff : 0;
+  const achS = ach / 3600;                            // 1/s
+
+  // ---- 车内压力系数（按各开口 / 缝隙面积加权，含天窗）----
+  let pin = null;
+  if (A_W > 1e-9) pin = (A_Ft * CP_F + A_Rt * CP_R + A_St * CP_ROOF + A_LEAK * (CP_F + CP_R)) / (A_Ft + A_Rt + A_St + 2 * A_LEAK);
+  const frontOnly = A_Ft > 1e-9 && A_Rt <= 1e-9 && A_St <= 1e-9;
+  // 风靴（空腔共振）强度系数：真实车辆中只开一个后窗或只开天窗最易激发约 15 Hz 的 Helmholtz 共振；
+  // 单开前窗同样会剪切振荡并直吹乘员，但典型程度略低；多开一个开口（含天窗）泄压即可明显削弱。
+  const buffetBase = BUFFET_BASE[regime] || 0;
+  const buffetSide = BUFFET_SIDE[regime] || null;
+  const buffetLow = buffetSide === 'rear' || buffetSide === 'roof';   // 后窗 / 天窗类空腔共振
+  const buffetAmt = buffetBase * clamp(v / 25, 0, 1);   // 需要一定车速建立气流激励
+
+  // ---- 各开口状态 ----
+  const win = {};
+  for (const k of ALLW) {
+    const o = openFrac[k];
+    if (k === 'sr') {
+      const w = WIN.sr;
+      const gx1 = w.x0 + o * (w.x1 - w.x0);            // 滑开后玻璃退向后部：开口由前缘延伸到 gx1
+      const dc = pin == null ? 0 : CP_ROOF - pin;
+      win.sr = {
+        key: 'sr', isRoof: true, xc: (w.x0 + gx1) / 2, x0: w.x0, x1: w.x1, y0: w.y0, y1: w.y1, z: w.z,
+        gx0: w.x0, gx1, gy0: w.y0, gy1: w.y1, zc: w.z, side: 0, openFrac: o, open: o > 0, area: area.sr,
+        status: area.sr > 1e-9 ? winStatus(dc) : 'closed', dCp: dc, dP: dc * q
+      };
+      continue;
+    }
+    const w = WIN[k];
+    const gapLow = w.sill + (1 - o) * (w.top - w.sill);
+    const gapHigh = w.top;
+    const cpO = (k === 'fl' || k === 'fr') ? CP_F : CP_R;
+    const dc = pin == null ? 0 : cpO - pin;
+    const status = area[k] <= 1e-9 ? 'closed'
+      : (frontOnly && (k === 'fl' || k === 'fr')) ? 'osc' : winStatus(dc);
+    win[k] = {
+      key: k, xc: (w.x0 + w.x1) / 2, x0: w.x0, x1: w.x1, sill: w.sill, top: w.top,
+      gapLow, gapHigh, zc: (gapLow + gapHigh) / 2, side: w.side, openFrac: o, open: o > 0, area: area[k], status,
+      dCp: dc, dP: dc * q
+    };
+  }
+
+  // ---- 风噪 dB(A) ----
+  const areaAll = 2 * WIN.fl.area + 2 * WIN.rl.area;   // 0.84 m²
+  const areaFrac = A_W / areaAll;
+  const nClosed = v <= 0 ? 30
+    : dbSum(10 * Math.log10(1000), 20.7 + 23.3 * Math.log10(Math.max(v, 1)));
+  const nOpen = (A_W > 1e-9 && v > 0)
+    ? 6.4 + 40.2 * Math.log10(Math.max(v, 0.5))
+      + 10 * Math.log10(Math.pow(Math.max(areaFrac, 1e-4), 1.15))
+      + Math.min(3.5, 3.5 * buffetAmt)
+    : null;
+  const noise = nOpen == null ? nClosed : dbSum(nClosed, nOpen);
+  const noiseDiff = nOpen == null ? 0 : Math.max(0, dbSub(noise, nClosed));
+
+  // ---- 颗粒物 ----
+  const denom = A_W + 2 * A_LEAK;
+  const rearShare = denom > 0 ? A_Rt / denom : 0;
+  const ingest = 1.1 * Math.pow(clamp(v / 160, 0, 1), 1.3) * rearShare;
+  const cOut = s.dust / 100 * 180;                    // μg/m³ 车外颗粒物
+  const cInEff = cOut * (1 + ingest);                 // 等效来流浓度
+  const resuspCoef = (1 - s.clean / 100) * 2.0 * Math.pow(clamp(v / 160, 0, 1), 1.7) * Math.sqrt(A_W / areaAll);
+  const cFloor = 2 + (1 - s.clean / 100) * 8;         // 长期沉降后的残留本底
+  const cEq = (achS * cInEff + resuspCoef * gate + SETTLE_RATE * cFloor) / (achS + SETTLE_RATE + 1e-12);
+
+  // ---- 相对风速与体感档位 ----
+  const windGrade = vms < 0.5 ? '无风' : vms < 5.5 ? '微风' : vms < 13.9 ? '明显' : vms < 25 ? '强风' : '极强';
+
+  // ---- 吹拂感 ----
+  // 前窗全开时来流直接灌向乘员，与后窗是否开启关系不大（后窗主要影响泄压与贯穿流，而不是挡住前窗来流）
+  const draft = vms * (0.28 * openFrac.fl + 0.12 * openFrac.fr);
+  const draftLevel = draft < 0.3 ? '无' : draft < 2 ? '轻微' : draft < 7 ? '明显' : draft < 13 ? '强' : '极强';
+  let draftReason;
+  if (draft < 0.3) {
+    if (A_W <= 1e-9) draftReason = '车窗全关（含天窗），乘员区没有定向气流。';
+    else if (A_Ft <= 1e-9) draftReason = '前窗未开：后窗 / 天窗抽风只让空气沿前后或上下方向贯通，不直接吹向乘员。';
+    else draftReason = `车速 ${f0(v)} km/h 过低，乘员区没有可感知的定向来流。`;
+  } else {
+    draftReason = `前左窗开度 ${f0(s.fl)}%、前右窗 ${f0(s.fr)}%，来流约 ${f1(draft)} m/s 灌向乘员区（估算）；前窗全开时风感强烈，关小前窗可明显减弱。`;
+  }
+
+  // ---- 耳压不适风险 ----
+  const earScore = clamp(0.82 * buffetAmt + 0.42 * clamp((v - 100) / 60, 0, 1) * gate, 0, 1);
+  const earLevel = earScore < 0.3 ? '低' : earScore < 0.62 ? '中' : '高';
+  let earReason;
+  if (buffetSide === 'rear') {
+    if (buffetAmt > 0.25) {
+      if (regime === 'singleRear') earReason = `仅开单后窗：车尾分离流在开口处激发 ≈${BUFFET_HZ} Hz 空腔共振（风靴效应），车内压力剧烈脉动，产生压耳的“直升机式”轰鸣——高速开窗时最典型的耳压不适来源。`;
+      else if (regime === 'rearRoof') earReason = `后窗 + 天窗同时抽风：两个排出口相互泄压，≈${BUFFET_HZ} Hz 空腔共振比单开一扇后窗明显减弱，但仍有中度压力脉动与轰鸣，长时间高速仍可能压耳。`;
+      else earReason = `双后窗同时开启：两个开口相互泄压，振荡弱于单窗，但仍有 ≈${BUFFET_HZ} Hz 的中度压力脉动与轰鸣。`;
+    } else earReason = '车速过低，尚未形成明显的气流激励：需要一定车速才会出现空腔共振与耳压不适。';
+  } else if (buffetSide === 'roof') {
+    if (buffetAmt > 0.25) {
+      earReason = `仅开天窗：车顶负压把车内空气向上抽出，抽风路径经过前排头顶、不直吹乘员；但单一车顶开口最易激发 ≈${BUFFET_HZ} Hz 空腔共振（风靴效应），车内压力剧烈脉动，产生压耳的“直升机式”轰鸣——与单开后窗类似；把天窗开小或再开一点侧窗泄压即可减轻。`;
+    } else earReason = '车速过低，车顶负压尚未建立：需要一定车速才会出现天窗抽风与空腔共振。';
+  } else if (buffetSide === 'front') {
+    if (regime === 'frontRoof') {   // 强度系数 0.25，风靴较弱，单独处理
+      earReason = buffetAmt > 0.2
+        ? `前窗进气 + 天窗负压抽风：天窗充当泄压口，≈${BUFFET_HZ} Hz 风靴脉动明显弱于只开前窗，但高速下仍有轻度压力脉动与迎面来流。`
+        : '车速过低，正压尚未建立：需要一定车速才会出现压力脉动。';
+    } else if (buffetAmt > 0.25) {
+      if (regime === 'singleFront') earReason = `仅开单前窗且无后部泄压：开口剪切振荡让车厢压力以 ≈${BUFFET_HZ} Hz 反复充放（风靴效应），叠加前窗来流直吹，耳压与轰鸣不适明显。`;
+      else earReason = `双前窗同时开启：两开口相互泄压，脉动弱于单窗，但仍有 ≈${BUFFET_HZ} Hz 的中度压力脉动与闷胀感。`;
+    } else earReason = '车速过低，正压尚未建立：需要一定车速才会出现明显的压力脉动。';
+  } else if (A_W > 1e-9 && v >= 100) {
+    earReason = `车速 ${f0(v)} km/h、开窗面积 ${f2(A_W)} m²：剧烈湍流带来的压力脉动与 ${f1(noise)} dB(A) 噪声持续刺激耳膜。`;
+  } else if (A_W > 1e-9) {
+    earReason = '前窗进气与后窗 / 天窗（或缝隙）出气通道同时存在，车内压力平顺，无明显耳压不适。';
+  } else {
+    earReason = '车窗全关（含天窗），车内压力平稳；本页不涉及海拔或空调引起的气压变化。';
+  }
+
+  // ---- 灰尘侵入风险 ----
+  const dustScore = clamp((cInEff / 180) * (0.25 + 0.75 * gate) * (0.55 + 0.45 * clamp(v / 160, 0, 1)) + resuspCoef * 2.2 * gate, 0, 1);
+  const dustLevel = dustScore < 0.36 ? '低' : dustScore < 0.68 ? '中' : '高';
+  let dustReason;
+  if (A_W <= 1e-9) dustReason = '车窗全关（含天窗）：外部颗粒物无法进入，车内浮尘仅缓慢沉降。';
+  else if (v <= 0.5) dustReason = '车速为 0：没有强制换气，车内外颗粒物几乎不交换。';
+  else {
+    dustReason = `等效来流 ${f1(cInEff)} μg/m³（车外 ${f0(cOut)} μg/m³，后窗负压回吸 +${f0(ingest * 100)}%），平衡浓度约 ${f0(cEq)} μg/m³`
+      + (s.clean < 60 ? '；车内积尘被湍流重新扬起。' : '。');
+  }
+
+  // ---- 速度尺度（用于可视化场）----
+  const U = regime === 'closed' ? 0 : vms * 0.21 * Math.sqrt(A_W) * REGIME_K[regime];
+
+  // ---- 方向与注解文案 ----
+  const inW = ALLW.filter(k => win[k].status === 'in');
+  const outW = ALLW.filter(k => win[k].status === 'out');
+  const oscW = ALLW.filter(k => win[k].status === 'osc');
+  const nm = arr => arr.map(k => WNAME[k] || WSHORT[k]).join('、');
+  let dirText, dirSub, notesMain;
+
+  switch (regime) {
+    case 'closed':
+      dirText = '无主导气流：车窗全关（含天窗），车厢近似封闭腔体';
+      dirSub = 'ACH = 0.0 次/小时；浮尘仅随残余扰动缓慢沉降（对照基线，不计空调）';
+      notesMain = ['车窗全关（含天窗）：车厢近似封闭腔体，没有强制换气（ACH = 0.0 次/小时）；浮尘只能缓慢沉降。'];
+      break;
+    case 'singleFront':
+      dirText = `单前窗（${nm(oscW)}）进/出交替 → 车内前部往复，没有贯穿通路`;
+      dirSub = `前窗处于正压区但无后部排出口：车厢充压后反向泄出并剪切振荡，形成 ≈${BUFFET_HZ} Hz 风靴脉动；同时前窗来流直吹乘员`;
+      notesMain = [
+        '仅开单前窗：正压气流灌入封闭车厢、压力升高后反向泄出，开口剪切振荡激起 ≈15 Hz 风靴脉动。',
+        `前窗来流同时直吹乘员 → 耳压与轰鸣不适明显；再打开任意另一扇窗泄压即可明显减弱。`
+      ];
+      break;
+    case 'frontPair':
+      dirText = `推断：${nm(oscW)}交替脉动进气 → 经后部缝隙缓慢泄出`;
+      dirSub = '无后窗排出口，补入受限；两前窗相互泄压，压力脉动弱于单前窗（推断）';
+      notesMain = [
+        '推断（仅前部开窗）：进气可以进入，但缺少后部排出口，只能经后部缝隙缓慢泄出。',
+        '两前窗同时开启时开口相互泄压，风靴脉动比单开一扇前窗弱，但换气仍受限于缝隙泄压能力。'
+      ];
+      break;
+    case 'singleRear':
+      dirText = `前部缝隙补入 → ${nm(outW)}负压抽出（由前向后贯通）`;
+      dirSub = `后窗位于分离负压区：抽风路径贯通、无迎面直吹；但只开一个后窗最易激发 ≈${BUFFET_HZ} Hz 空腔共振，轰鸣压耳`;
+      notesMain = [
+        '仅开后窗：后窗处于车尾分离负压区，车内空气被抽出、由前部缝隙补入 → 由前向后的贯通流。',
+        `只开一个后窗最易激发 ≈${BUFFET_HZ} Hz 空腔共振（风靴效应）：车内压力剧烈脉动，产生压耳的“直升机式”轰鸣。`
+      ];
+      break;
+    case 'diagonal':
+      dirText = `${nm(inW)}进气 → ${nm(outW)}出气，斜穿车厢（横贯流）`;
+      dirSub = '前窗正压与对侧后窗负压形成压差驱动，换气效率高；前窗全开时前座仍被来流直吹，可关小前窗开度';
+      notesMain = [
+        '对角开窗：前窗正压进气、对侧后窗负压出气，压差驱动气流斜穿整个车厢，换气效率高。',
+        '前窗全开时驾驶位仍会被来流直吹；实车中把前窗关小到 1/3～1/2，可兼顾换气与舒适。'
+      ];
+      break;
+    case 'sameSide':
+      dirText = `${nm(inW)}进气 → ${nm(outW)}出气（同侧短路）`;
+      dirSub = '进气与出气集中在同一侧：气流贴着该侧通过，对车厢对侧与后排混合差，换气约为对角的七成';
+      notesMain = [
+        '同侧双窗：进气与出气集中在同一侧，气流贴着这一侧通过，车厢对侧与后排的空气混合较差。',
+        '总换气量低于对角（约七成），且前窗全开时直吹感并不会因此减轻。'
+      ];
+      break;
+    case 'allFour':
+      dirText = `${nm(inW)}进气 → ${nm(outW)}出气，前后贯穿${v >= 100 ? '；叠加尾流回吸与强湍流' : ''}`;
+      dirSub = v >= 100
+        ? '开窗面积最大但湍流剧烈：扬起浮尘 + 负压回吸尾流扬尘，风噪与耳压负担明显上升'
+        : '换气面积最大、前后贯穿覆盖全舱；低速时平顺舒适';
+      notesMain = v >= 100
+        ? ['高速四窗全开：车内湍流剧烈，风噪、扬起浮尘与回吸扬尘都显著上升。', '后窗 / 车尾负压把尾流中的路面扬尘吸回车内 → 高速开窗 ≠ 更干净。']
+        : ['四窗全开：前窗进气、后窗出气，前后贯穿流覆盖全舱，换气面积最大。'];
+      break;
+    case 'rearPair':
+      dirText = `推断：前部缝隙补入 → ${nm(outW)}负压抽出`;
+      dirSub = '后窗抽气面积大但补入受前部缝隙限制；两个开口相互泄压，仍有约 15 Hz 的中度压力脉动';
+      notesMain = [
+        '推断（仅后部开窗）：后窗负压抽气有效，但补入面积受前部缝隙限制。',
+        '两个后窗同时打开时开口相互泄压，风靴脉动比单开一扇后窗弱，气流由前向后贯通、不直吹乘员。'
+      ];
+      break;
+    case 'sunroofOnly':
+      dirText = `前部缝隙补入 → ${nm(outW)}负压抽出（气流向上经车顶天窗排出）`;
+      dirSub = `天窗位于车顶负压区（Cp ≈ −0.30）：抽风路径经过前排头顶、无迎面直吹；但单开天窗最易激发 ≈${BUFFET_HZ} Hz 空腔共振，轰鸣压耳`;
+      notesMain = [
+        '仅开天窗：车顶负压把车内空气向上抽出、由前部缝隙补入 → 由前向后、向上的抽风路径，不直吹乘员。',
+        `只开天窗与只开单后窗类似，单一开口最易激发 ≈${BUFFET_HZ} Hz 空腔共振（风靴效应）：车内压力剧烈脉动，产生压耳的“直升机式”轰鸣；把天窗开小或同时开一点侧窗泄压即可明显减弱。`
+      ];
+      break;
+    case 'frontRoof':
+      dirText = `${nm(inW)}进气 → ${nm(outW)}负压抽出（前侧窗进、车顶天窗出）`;
+      dirSub = '前侧窗正压 + 车顶天窗负压：换气路径短、后排不直吹；天窗泄压使风靴脉动明显弱于只开前窗，是常用的舒适换气组合';
+      notesMain = [
+        '前窗 + 天窗：前侧窗进新鲜空气，车顶天窗在负压下把热空气向上抽出，换气效率高且不直吹后排。',
+        '天窗充当泄压口，大幅削弱单开前窗时的 ≈15 Hz 风靴脉动；高速时把前窗开度关小到 1/3～1/2 更舒适。'
+      ];
+      break;
+    case 'rearRoof':
+      dirText = `前部缝隙补入 → ${nm(outW)}负压抽出（后窗 + 天窗双排出口）`;
+      dirSub = `后侧窗与天窗同处负压区：两个排出口相互泄压，抽风量高于单开口，风靴脉动弱于单开后窗`;
+      notesMain = [
+        '后窗 + 天窗：两个负压开口同时抽风，补入仍经前部缝隙，气流由前向后、向上贯通且不直吹乘员。',
+        `两个开口相互泄压：≈${BUFFET_HZ} Hz 空腔共振比单开一扇后窗明显减弱，但高速下仍有中度压力脉动。`
+      ];
+      break;
+    default: // mixed
+      dirText = `推断：${inW.length ? nm(inW) : '前部缝隙'}进气 → ${outW.length ? nm(outW) : '后部缝隙'}出气（按面积加权 + 前后压差）`;
+      dirSub = '非典型组合：按「开窗面积加权 + 前后压差」推导；同侧占比越高，短路折减越多';
+      notesMain = ['推断：当前不是典型开窗组合，按「开窗面积加权 + 前后压差」推导，同侧气流按短路折减。'];
+      break;
+  }
+  if (v <= 0.5 && A_W > 1e-9) {
+    dirText = '无强制对流：车速为 0，流线几乎静止，仅微弱热浮力上浮';
+    dirSub = `ACH ≈ 0 次/小时；前后压差为 0 Pa，浮尘缓慢沉降（${REGIME_LABEL[regime]}，无强制换气）`;
+    notesMain = ['车速 0 km/h：没有强制对流，流线几乎静止，只有微弱热浮力上浮；ACH ≈ 0，浮尘缓慢沉降。'];
+  }
+  if (regime === 'singleFront' && v <= 0.5) notesMain = ['单开前窗但车速为 0：没有来流建立压差，风靴振荡不会出现；起步后才会明显。'];
+
+  const principle = `${dirText}。${dirSub}。`;
+
+  // ---- 寄存器标注（锚点用三维坐标）----
+  const tags = [];
+  if (buffetAmt > 0.25 && buffetSide === 'front' && (oscW[0] || inW[0])) {
+    const w = win[oscW[0] || inW[0]];
+    tags.push({
+      kind: 'buffet', tone: 'warn',
+      text: regime === 'singleFront' ? `风靴振荡：≈${BUFFET_HZ} Hz 压力脉冲（已放慢显示）`
+        : regime === 'frontRoof' ? `前窗+天窗轻度脉动：≈${BUFFET_HZ} Hz`
+        : `双前窗中度脉动：≈${BUFFET_HZ} Hz`,
+      anchor: [w.xc, w.side * 0.9, w.zc]
+    });
+  }
+  if (buffetAmt > 0.25 && buffetSide === 'roof') {
+    const w = win.sr;
+    tags.push({
+      kind: 'buffetR', tone: 'warn',
+      text: `空腔共振：≈${BUFFET_HZ} Hz 压力脉冲（已放慢）`,
+      anchor: [w.xc, 0, w.z + 0.55]
+    });
+  }
+  if (buffetAmt > 0.25 && buffetSide === 'rear') {
+    const rk = WKEYS.find(kk => (kk === 'rl' || kk === 'rr') && area[kk] > 1e-9);
+    if (rk) {
+      const w = win[rk];
+      tags.push({
+        kind: 'buffetR', tone: 'warn',
+        text: regime === 'singleRear' ? `空腔共振：≈${BUFFET_HZ} Hz 压力脉冲（已放慢）`
+          : regime === 'rearRoof' ? `后窗+天窗中度脉动：≈${BUFFET_HZ} Hz`
+          : `双后窗中度压力脉动：≈${BUFFET_HZ} Hz`,
+        anchor: [w.xc, w.side * 0.9, w.zc]
+      });
+    }
+  }
+  const rearOpen = WKEYS.filter(k => (k === 'rl' || k === 'rr') && area[k] > 1e-9);
+  if (rearOpen.length && v >= 90 && s.dust > 0 && A_W > 1e-9) {
+    const w = win[rearOpen[0]];
+    tags.push({
+      kind: 'dust', tone: 'dust',
+      text: '车尾负压区：回吸尾流扬尘 → 等效来流变脏',
+      anchor: [w.xc, w.side * 0.9, w.zc]
+    });
+  }
+  if ((regime === 'singleRear' || regime === 'sunroofOnly' || regime === 'rearRoof') && v > 0.5) {
+    tags.push({ kind: 'supply', tone: 'in', text: '前部缝隙补入（不直吹乘员）', anchor: [1.56, 0, 0.88] });
+  }
+  if (v > 0.5 && v <= 45 && A_W > 1e-9 && buffetAmt <= 0.25) {
+    const k = inW[0] || outW[0] || ALLW.find(kk => area[kk] > 1e-9);
+    const w = win[k];
+    tags.push({ kind: 'low', tone: 'info', text: '低速：前后压差小，气流平缓', anchor: w.isRoof ? [w.xc, 0, w.z] : [w.xc, w.side * 0.9, w.zc] });
+  }
+  if (v <= 0.5 && A_W > 1e-9) {
+    tags.push({ kind: 'zero', tone: 'info', text: '热浮力：暖空气微弱上浮 · 浮尘缓慢沉降', anchor: [2.6, 0, 1.18] });
+  }
+
+  // ---- 流场几何参数 ----
+  let yInAvg = 0, yOutAvg = 0;
+  if (inW.length) { let sA = 0; for (const k of inW) { yInAvg += win[k].side * area[k]; sA += area[k]; } yInAvg /= sA; }
+  if (outW.length) { let sA = 0; for (const k of outW) { yOutAvg += win[k].side * area[k]; sA += area[k]; } yOutAvg /= sA; }
+  if (!inW.length && outW.length) yInAvg = 0; // 仅后窗 / 天窗：由中部缝隙补入
+  const latDir = clamp(yOutAvg - yInAvg, -1, 1);
+  const latGain = LAT_GAIN[regime] || 0;
+  const leakSupply = (A_Rt + A_St > 1e-9 && A_Ft <= 1e-9);          // 仅后部 / 天窗排气：前部缝隙补入
+
+  return {
+    v, vms, q, A_Ft, A_Rt, A_St, A_W, regime, regimeText, inferred, eff, gate,
+    ach, achS, pin, win, buffetBase, buffetAmt, buffetSide, buffetLow,
+    nClosed, noise, noiseDiff,
+    cInEff, resuspCoef, cFloor, cEq,
+    windGrade, draftLevel, draftReason, earLevel, earReason,
+    dustLevel, dustReason, U,
+    inW, outW, oscW, dirText, dirSub, notesMain, principle, tags,
+    latDir, latGain, leakSupply, leakRelief: frontOnly, vortexAmp: REGIME_VORTEX[regime]
+  };
+}
+
+/* 一键预设（第八节规则表对应） */
+const PRESETS = [
+  { name: '静止通风', v: 0, w: { fl: 50, fr: 50, rl: 50, rr: 50 },
+    explain: '车速 0 km/h 没有强制对流，四窗半开只能靠极弱的扩散与热浮力，换气率 ACH ≈ 0.0 次/小时，浮尘缓慢沉降。' },
+  { name: '城市巡航全开', v: 40, w: { fl: 100, fr: 100, rl: 100, rr: 100 },
+    explain: '40 km/h 时前窗正压进气、后窗负压出气，四窗全开形成前后贯穿流，所以换气明显（≈38 次/小时）且风噪仍低（≈71 dB(A)）。' },
+  { name: '单开后窗抽风', v: 80, w: { fl: 0, fr: 0, rl: 100, rr: 0 },
+    explain: '后窗处在车尾负压区，车内空气被抽出、由前部缝隙补入，所以抽风换气有效（≈18 次/小时）且没有迎面直吹；但只开这一扇后窗最易激发约 15 Hz 的风靴共振，低频轰鸣压耳。' },
+  { name: '仅开单前窗', v: 80, w: { fl: 100, fr: 0, rl: 0, rr: 0 },
+    explain: '前窗正压把气流灌入封闭车厢、压力升高后反向泄出，开口剪切振荡形成约 15 Hz 的风靴脉动，同时前窗来流直吹乘员，所以耳压与轰鸣不适明显。' },
+  { name: '对角贯穿流', v: 100, w: { fl: 100, fr: 0, rl: 0, rr: 100 },
+    explain: '前左正压进气、后右负压出气，压差驱动气流斜穿整个车厢，所以换气效率高（≈55 次/小时）；前窗全开时驾驶位仍有约 7.8 m/s 来流，把前窗关小到 1/3～1/2 更舒适。' },
+  { name: '同侧双窗', v: 100, w: { fl: 100, fr: 0, rl: 100, rr: 0 },
+    explain: '前左进气与后左出气集中在同一侧形成短路，气流贴着左侧通过、对车厢对侧与后排混合差，所以换气只有对角的约七成（≈39 对 55 次/小时），直吹感也并不减轻。' },
+  { name: '高速四窗全开', v: 160, w: { fl: 100, fr: 100, rl: 100, rr: 100 },
+    explain: '160 km/h 下湍流剧烈，后窗与车尾负压把尾流中的路面扬尘回吸进车厢，所以高速开窗反而可能更脏、更吵（≈95 dB(A)）。' },
+  { name: '高速关闭车窗', v: 160, w: { fl: 0, fr: 0, rl: 0, rr: 0 },
+    explain: '四窗全关后车厢近似封闭腔体，没有强制换气（ACH = 0.0 次/小时），所以浮尘只能缓慢沉降，作为对照基线。' },
+  { name: '天窗单开抽风', v: 80, w: { fl: 0, fr: 0, rl: 0, rr: 0, sr: 100 },
+    explain: '天窗位于车顶负压区（Cp≈−0.30），车内空气被向上抽出、由前部缝隙补入，所以换气有效（≈18 次/小时）、不迎面直吹；但只开天窗最易激发约 15 Hz 的空腔共振，低频轰鸣压耳（≈80 dB(A)，含共振项）。' },
+  { name: '前窗+天窗换气', v: 80, w: { fl: 100, fr: 0, rl: 0, rr: 0, sr: 100 },
+    explain: '前左正压进气、车顶天窗负压抽风：换气路径短、效率约为只开单前窗的 4 倍（≈43 对 10.5 次/小时），天窗充当泄压口使风靴脉动明显弱于只开前窗，是常用的舒适换气组合（风噪略高，≈81 dB(A)）。' }
+];
+
+/* =====================================================================
+   3. 流场：由物理结果生成三维速度场（m/s，车体坐标系），供流线/矢量/粒子共用
+   ===================================================================== */
+function norm3(x, y, z) { const m = Math.hypot(x, y, z) || 1; return [x / m, y / m, z / m]; }
+
+function insideCabinBox(x, y, z) {
+  return x > 1.36 && x < 3.88 && Math.abs(y) < 0.86 && z > 0.48 && z < 1.56;
+}
+/* 点 (x,y) 是否落在已开启的天窗开口内（可留内缩边距 mx / my） */
+function inRoofGap(P, x, y, mx, my) {
+  const w = P.win.sr, gx = mx || 0, gy = my || 0;
+  return !!(w && w.open && x >= w.gx0 + gx && x <= w.gx1 - gx && y >= w.gy0 + gy && y <= w.gy1 - gy);
+}
+
+/* ---------------- 碰撞几何：乘员舱空气域 + 固体（SDF，负值=固体内部） ---------------- */
+/* 乘员舱可流通空气域：前挡/后挡按实际斜面，前围/仪表台后方、货舱隔板以内（不含内部固体） */
+function inCabinRaw(x, y, z) {
+  if (Math.abs(y) >= 0.86 || z <= 0.50 || z >= 1.55) return false;
+  if (z > 1.0) {
+    if (x <= 1.18 + (z - 1.0) * 1.3448) return false;   // 前挡风玻璃内表面（(1.18,1.0)→(1.96,1.58)）
+  } else if (z > 0.80) {
+    if (x <= 1.72) return false;                         // 仪表台后方
+  } else if (x <= 1.44) return false;                    // 前围板
+  if (z > 1.10) {
+    if (x >= 4.08 - (z - 1.10) * 1.375) return false;    // 后挡风玻璃内表面（(4.08,1.10)→(3.42,1.58)）
+  } else if (x >= 3.56) return false;                    // 货舱隔板
+  return true;
+}
+
+function sdBox3(x, y, z, x0, x1, y0, y1, z0, z1) {
+  const dx = Math.max(x0 - x, x - x1), dy = Math.max(y0 - y, y - y1), dz = Math.max(z0 - z, z - z1);
+  const ox = Math.max(dx, 0), oy = Math.max(dy, 0), oz = Math.max(dz, 0);
+  return Math.hypot(ox, oy, oz) + Math.min(Math.max(dx, dy, dz), 0);
+}
+
+/* 舱内固体：仪表台屏幕/仪表罩、中央通道、转向柱+方向盘、座椅（座垫/靠背/头枕）、乘员（躯干/头/手臂/腿） */
+function cabinObstacleSDF(x, y, z) {
+  let s = 1e9;
+  const b = (x0, x1, y0, y1, z0, z1) => { const v = sdBox3(x, y, z, x0, x1, y0, y1, z0, z1); if (v < s) s = v; };
+  b(1.42, 1.64, -0.66, 0.32, 0.99, 1.17);              // 仪表屏 + 中控屏
+  b(1.74, 2.44, -0.11, 0.11, 0.50, 0.86);              // 中央通道 / 扶手箱
+  b(1.69, 1.80, -0.49, -0.35, 1.00, 1.12);             // 转向柱
+  { const dx = Math.abs(x - 1.78) - 0.045, dr = Math.hypot(y + 0.42, z - 1.06) - 0.15; const v = Math.max(dx, dr); if (v < s) s = v; }   // 方向盘
+  for (const k of WKEYS) {
+    const st = SEAT_INFO[k], x0 = st.x0, yc = st.yc;
+    b(x0 - 0.02, x0 + 0.46, yc - 0.225, yc + 0.225, 0.76, 0.915);   // 座垫
+    b(x0 + 0.33, x0 + 0.45, yc - 0.225, yc + 0.225, 0.86, 1.39);    // 靠背
+    b(x0 + 0.38, x0 + 0.50, yc - 0.155, yc + 0.155, 1.38, 1.51);    // 头枕
+    b(x0 + 0.18, x0 + 0.38, yc - 0.27, yc + 0.27, 0.92, 1.25);      // 躯干 + 肩 + 上臂
+    { const hx = (x - (x0 + 0.33)) / 0.115, hy = (y - yc) / 0.125, hz = (z - 1.345) / 0.13; const v = (Math.hypot(hx, hy, hz) - 1) * 0.115; if (v < s) s = v; }   // 头
+    if (k === 'fl') {                                                // 主驾前臂伸向方向盘
+      b(1.78, 2.46, yc - 0.255, yc - 0.125, 0.985, 1.08);
+      b(1.78, 2.46, yc + 0.125, yc + 0.255, 0.985, 1.08);
+    } else {                                                         // 其他乘员前臂放在腿上
+      b(x0 - 0.10, x0 + 0.21, yc - 0.255, yc - 0.16, 0.875, 0.98);
+      b(x0 - 0.10, x0 + 0.21, yc + 0.16, yc + 0.255, 0.875, 0.98);
+    }
+    b(x0 - 0.33, x0 + 0.39, yc - 0.13, yc + 0.13, 0.84, 0.955);     // 大腿
+    b(x0 - 0.40, x0 - 0.25, yc - 0.13, yc + 0.13, 0.38, 0.86);      // 小腿
+  }
+  return s;
+}
+
+/* 整车固体 SDF：舱内固体 + 车身外板（机盖/前围/侧围/车顶/货舱/尾厢/玻璃/侧窗带/后视镜/车轮） */
+function carSDF(x, y, z, P) {
+  let s = 1e9;
+  const b = (x0, x1, y0, y1, z0, z1) => { const v = sdBox3(x, y, z, x0, x1, y0, y1, z0, z1); if (v < s) s = v; };
+  const ay = Math.abs(y);
+  const sc = cabinObstacleSDF(x, y, z); if (sc < s) s = sc;
+  for (const sd of [-1, 1]) {                            // 下侧围（车门/侧板）
+    const y0 = Math.min(sd * 0.86, sd * 0.925), y1 = Math.max(sd * 0.86, sd * 0.925);
+    b(0.22, 4.50, y0, y1, 0.34, 1.0);
+  }
+  b(0.07, 1.18, -0.86, 0.86, 0.34, 0.98);                // 机舱（机盖以下）
+  b(1.18, 1.44, -0.86, 0.86, 0.34, 1.0);                 // 前围 / 风挡下沿
+  b(4.08, 4.50, -0.86, 0.86, 0.34, 1.08);                // 行李厢
+  b(4.50, 4.54, -0.86, 0.86, 0.34, 1.06);                // 尾面
+  {                                                      // 车顶板（开启的天窗洞口镂空）
+    const sb = sdBox3(x, y, z, 1.96, 3.42, -0.80, 0.80, 1.54, 1.58);
+    const ws = P.win.sr;
+    if (ws && ws.open) {
+      const g = sdBox3(x, y, z, ws.gx0, ws.gx1, ws.gy0, ws.gy1, 1.53, 1.59);
+      const v = Math.max(sb, -g);
+      if (v < s) s = v;
+    } else if (sb < s) s = sb;
+  }
+  b(3.44, 4.08, -0.84, 0.84, 1.06, 1.10);                // 货舱盖板
+  for (const sd of [-1, 1]) {                            // 外后视镜
+    const y0 = Math.min(sd * 1.02, sd * 1.15), y1 = Math.max(sd * 1.02, sd * 1.15);
+    b(1.54, 1.74, y0, y1, 0.96, 1.07);
+  }
+  for (const wx of [0.86, 3.72]) {                       // 车轮（圆柱）
+    const v = Math.max(Math.hypot(x - wx, z - 0.34) - 0.345, ay - 0.985, 0.90 - ay);
+    if (v < s) s = v;
+  }
+  if (z > 0.9 && z < 1.65) {                             // 前挡风玻璃板（斜面）
+    const xw = 1.18 + (z - 1.0) * 1.3448;
+    const yh = 0.84 - clamp((z - 1.0) / 0.58, 0, 1) * 0.07;
+    const v = Math.max(Math.abs(x - xw) - 0.035, ay - yh, 1.0 - z, z - 1.58);
+    if (v < s) s = v;
+  }
+  if (z > 1.0 && z < 1.65) {                             // 后挡风玻璃板（斜面）
+    const xr = 4.08 - (z - 1.10) * 1.375;
+    const yh = 0.84 - clamp((z - 1.10) / 0.48, 0, 1) * 0.07;
+    const v = Math.max(Math.abs(x - xr) - 0.035, ay - yh, 1.10 - z, z - 1.58);
+    if (v < s) s = v;
+  }
+  if (z > 0.95 && z < 1.60 && ay > 0.80 && ay < 0.98 && x > 1.2 && x < 4.1) {   // 侧窗带（A/B/C 柱与玻璃），开启的窗洞镂空
+    const topZ = x < 1.97 ? 1.0 + (x - 1.30) * 0.8358 : (x > 3.42 ? 1.08 + (4.04 - x) * 0.774 : 1.56);
+    const sBand = Math.max(0.86 - ay, ay - 0.925, 1.0 - z, z - topZ, 1.30 - x, x - 4.04);
+    let sGap = 1e9, hasGap = false;
+    const side = y < 0 ? -1 : 1;
+    for (const k of WKEYS) {
+      const w = P.win[k];
+      if (!w.open || w.side !== side) continue;
+      const gy0 = side < 0 ? -0.95 : 0.84, gy1 = side < 0 ? -0.84 : 0.95;
+      const g = sdBox3(x, y, z, w.x0, w.x1, gy0, gy1, w.gapLow, w.gapHigh);
+      if (g < sGap) sGap = g;     // 取最近（含位于其内的）开启窗洞
+      hasGap = true;
+    }
+    const v = hasGap ? Math.max(sBand, -sGap) : sBand;
+    if (v < s) s = v;
+  }
+  return s;
+}
+
+function buildField(P) {
+  const U = P.U, vms = P.vms;
+  const jets = [];
+  for (const k of ALLW) {
+    const w = P.win[k];
+    if (!w.open) continue;
+    const stren = 0.45 + 0.55 * w.openFrac;
+    let j;
+    if (w.isRoof) {
+      // 天窗：车顶负压区开口，净流向为向上（略向后）抽出；若判定为进气则向下灌入
+      const out = w.status !== 'in';
+      j = { type: w.status, xc: w.xc, cy: 0, cz: w.zc, sig: 0.46, sigL: out ? 1.35 : 1.0,
+        dir: out ? norm3(0.18, 0, 1.0) : norm3(0.18, 0, -1.0), J: U * stren * (out ? 1.45 : 1.6) };
+    } else {
+      const s = w.side, out = w.status === 'out';
+      j = { type: w.status, xc: w.xc, cy: s * 0.80, cz: w.zc, sig: 0.42, sigL: 1.0,
+        dir: out ? norm3(0.55, s * 0.82, -0.05) : norm3(0.55, -s * 0.82, -0.12),
+        J: U * stren * (out ? 1.35 : w.status === 'in' ? 1.8 : 1.95) };
+    }
+    if (j.J <= 1e-6) continue;
+    j.pulse = P.buffetLow && j.type === 'out' && P.buffetAmt > 0.25;   // 风靴工况：抽气脉冲式增强 / 减弱
+    jets.push(j);
+  }
+  // 单股射流在某点的贡献：[vx, vy, vz, 高斯包络 G]
+  const jetAt = (j, x, y, z, osc, steady) => {
+    const dx = x - j.xc, dy = y - j.cy, dz = z - j.cz;
+    const par = dx * j.dir[0] + dy * j.dir[1] + dz * j.dir[2];
+    const perp2 = dx * dx + dy * dy + dz * dz - par * par;
+    const G = Math.exp(-perp2 / (2 * j.sig * j.sig) - par * par / (2 * j.sigL * j.sigL));
+    let m = j.J * G;
+    if (j.type === 'osc') m *= osc;
+    else if (j.pulse) m *= steady ? 1 : (1 + 0.8 * osc);
+    return [j.dir[0] * m, j.dir[1] * m, j.dir[2] * m, G];
+  };
+  const vortexAmp = P.vortexAmp;
+  const turbBase = P.gate * (0.22 + 0.5 * clamp(P.v / 160, 0, 1)) * TURB_K[P.regime];
+  const driftMag = U * DRIFT_K[P.regime];
+  const srWin = P.win.sr;
+  const roofSuction = srWin && srWin.open && srWin.status !== 'in' ? srWin.openFrac : 0;
+
+  return function field(x, y, z, vt, steady) {
+    const osc = steady ? 1 : Math.sin(2 * Math.PI * BUFFET_HZ * vt);
+    if (inCabinRaw(x, y, z)) {
+      /* ---------------- 舱内 ---------------- */
+      let vx = driftMag * (0.85 + 0.25 * Math.sin((x - 1.4) * 2.2));
+      let vy = driftMag * P.latDir * P.latGain * (0.35 + 0.65 * smooth(1.7, 3.2, x));
+      let vz = -0.07 * U;
+      if (P.leakRelief) vy += -y * U * 0.45;
+      if (P.leakSupply) vy += y * U * 0.30;
+      if (vortexAmp > 0 && U > 0.02) {
+        const xc = 3.16, zc = 1.10;
+        const env = Math.exp(-((x - xc) * (x - xc) / (2 * 0.55 * 0.55) + (z - zc) * (z - zc) / (2 * 0.34 * 0.34)));
+        vx += U * vortexAmp * (z - zc) / 0.34 * env;
+        vz += -U * vortexAmp * (x - xc) / 0.55 * env;
+      }
+      for (let i = 0; i < jets.length; i++) {
+        const a = jetAt(jets[i], x, y, z, osc, steady);
+        vx += a[0]; vy += a[1]; vz += a[2];
+      }
+      if (roofSuction > 0.02 && U > 0.02) {
+        // 车顶天窗负压对舱内空气的宽域向上抽吸：前排头顶一路向上，后排空气也被牵引向前上方汇集到天窗口
+        const gxr = x - srWin.xc;
+        let gUp = Math.exp(-((gxr * gxr) / (2 * 1.05 * 1.05) + (y * y) / (2 * 0.62 * 0.62)));
+        gUp *= smooth(0.55, 1.35, z) * roofSuction;
+        vz += U * 0.85 * gUp;
+        if (gxr > 0) vx -= U * 0.34 * gUp * Math.min(1, gxr / 0.6);
+      }
+      if (P.leakSupply) {
+        const gx = (x - 1.55), gz = (z - 0.86);
+        const gs = Math.exp(-(gx * gx / (2 * 0.55 * 0.55) + y * y / (2 * 0.5 * 0.5) + gz * gz / (2 * 0.32 * 0.32)));
+        vx += U * 1.1 * gs * 0.95; vy += -y * 0.3 * gs * U; vz += (0.9 - z) * 0.2 * gs * U;
+      }
+      if (P.leakRelief) {
+        const gx = (x - 3.62), gz = (z - 0.82);
+        const gs = Math.exp(-(gx * gx / (2 * 0.4 * 0.4) + y * y / (2 * 0.5 * 0.5) + gz * gz / (2 * 0.3 * 0.3)));
+        vx += U * 0.75 * gs * 0.9; vz += (0.82 - z) * 0.25 * gs * U; vy += -y * 0.25 * gs * U;
+      }
+      if (!steady && turbBase > 0 && U > 0.02) {
+        const t = vt * 7.0;
+        const n1 = Math.sin(3.1 * x + 2.3 * y + 4.3 * z + t) * Math.cos(2.6 * y - 3.4 * z + t * 0.8);
+        const n2 = Math.sin(5.2 * x - 2.9 * y + 2.2 * z - t * 1.2);
+        const n3 = Math.sin(2.2 * x + 4.4 * y - 3.1 * z + t * 0.9) * Math.sin(3.0 * x + t * 1.1);
+        const A = U * turbBase * 0.45;
+        vx += A * n1; vy += A * n2 * 0.75; vz += A * n3 * 0.6;
+      }
+      return [vx, vy, vz];
+    }
+    /* ---------------- 舱外 ---------------- */
+    let vx = vms, vy = 0, vz = 0;
+    if (x > 4.5 && vms > 0.1) {
+      const xc = 5.02, zc = 0.95;
+      const envX = smooth(4.55, 4.95, x) * (1 - smooth(5.75, 6.4, x));
+      const r2 = (x - xc) * (x - xc) / (2 * 0.42 * 0.42) + (z - zc) * (z - zc) / (2 * 0.42 * 0.42) + y * y / (2 * 0.6 * 0.6);
+      const env = Math.exp(-r2) * envX;
+      if (env > 1e-4) {
+        const om = vms * 0.42;
+        vx += om * (z - zc) / 0.42 * env; vz += -om * (x - xc) / 0.42 * env;
+        vx -= vms * 0.55 * env;                       // 尾流核心减速
+      }
+    }
+    let jx = 0, jy = 0, jz = 0, entrain = 0;
+    for (let i = 0; i < jets.length; i++) {
+      const j = jets[i], a = jetAt(j, x, y, z, osc, steady);
+      jx += a[0]; jy += a[1]; jz += a[2];
+      if (j.type !== 'out') entrain += Math.max(0, j.type === 'osc' ? a[3] * Math.max(0, osc) : a[3]);
+    }
+    const red = Math.min(0.85, 0.72 * entrain);       // 进气窗附近环境来流被卷吸减速
+    return [vx * (1 - red) + jx, vy * (1 - red) + jy, vz * (1 - red) + jz];
+  };
+}
+
+/* 流线穿越舱壁判定：只有开启的侧窗洞口 / 天窗洞口允许穿过；前后挡风玻璃、车顶其余部分、底板、B 柱一律不可穿越
+   ix,iy,iz 为舱内一侧端点，ox,oy,oz 为舱外一侧端点 */
+function openingAllowsCross(P, ix, iy, iz, ox, oy, oz) {
+  // —— 侧窗：穿越 |y| = 0.86 平面，落点须在开启的侧窗开口内
+  const ayi = Math.abs(iy), ayo = Math.abs(oy);
+  if (ayi < 0.86 && ayo > 0.86) {
+    const t = (0.86 - ayi) / Math.max(1e-6, ayo - ayi);
+    if (t >= 0 && t <= 1) {
+      const xc = ix + (ox - ix) * t, zc = iz + (oz - iz) * t;
+      if (xc >= 1.40 && xc <= 3.84 && zc >= 0.50 && zc <= 1.54) {
+        const side = iy < 0 ? -1 : 1;
+        for (const k of WKEYS) {
+          const w = P.win[k];
+          if (w.open && w.side === side && xc >= w.x0 + 0.02 && xc <= w.x1 - 0.02 &&
+              zc >= w.gapLow - 0.02 && zc <= w.gapHigh + 0.04) return true;
+        }
+      }
+    }
+  }
+  // —— 天窗：穿越车顶 z = 1.55 平面，落点须在开启的天窗开口内
+  if ((iz < 1.55 && oz >= 1.55) || (iz >= 1.55 && oz < 1.55)) {
+    const t = (1.55 - iz) / Math.max(1e-6, oz - iz);
+    const ws = P.win.sr;
+    const mx = Math.min(0.03, (ws.gx1 - ws.gx0) * 0.2), my = Math.min(0.03, (ws.gy1 - ws.gy0) * 0.15);
+    if (t >= 0 && t <= 1 && inRoofGap(P, ix + (ox - ix) * t, iy + (oy - iy) * t, mx, my)) return true;
+  }
+  return false;
+}
+
+/* 流线追踪：稳态场（不含湍流；振荡按进气半周期），沿局部流速方向积分 */
+function traceStreamlines(P, field) {
+  const paths = [];
+  if (P.vms < 0.5) return paths;
+  const seeds = [];
+  const add = (x, y, z, kind, fpKeep) => seeds.push({ x, y, z, kind, fpKeep });
+  add(-0.6, -0.35, 1.98, 'amb'); add(-0.6, 0.3, 1.88, 'amb');
+  for (const s of [-1, 1]) {
+    add(-0.6, s * 1.32, 1.28, 'amb');
+    add(-0.6, s * 1.55, 0.95, 'amb');
+    add(-0.6, s * 1.12, 1.10, 'amb', true);   // 贴近侧窗的一对：第一视角下保留
+  }
+  for (const k of ALLW) {
+    const w = P.win[k];
+    if (!w.open) continue;
+    if (w.isRoof) {
+      // 天窗通常为出气（抽风），无需舱外种子；若判定为进气 / 振荡，则在车顶上方上游撒种
+      if (w.status !== 'out') {
+        add(w.xc - 0.26, -0.16, 1.74, 'in'); add(w.xc - 0.26, 0.16, 1.74, 'in');
+      }
+      continue;
+    }
+    if (w.status === 'in') {
+      // 种子贴近窗口外侧上游：来流被进气射流卷吸后正好从窗洞穿入（x 会随 +0.55 分量向后漂移）
+      for (const dx of [-0.48, -0.32, -0.16]) add(w.xc + dx, w.side * 1.02, w.zc, 'in');
+    } else if (w.status === 'osc') {
+      add(w.xc - 0.44, w.side * 1.02, w.zc, 'osc');
+      add(w.xc - 0.24, w.side * 1.02, w.zc, 'osc');
+    }
+  }
+  if (P.leakSupply) {
+    const ik = P.buffetLow ? 'osc' : 'int';   // 单后窗 / 单天窗抽气：补气路径随风靴脉动闪烁
+    add(1.68, 0, 1.04, ik); add(1.68, -0.38, 1.04, ik);
+    add(1.68, 0.38, 1.04, ik); add(1.95, 0, 1.18, ik);   // 从仪表台上沿缝隙补入（不再埋在仪表台实体里）
+  }
+  if (P.outW.length && !P.win[P.outW[0]].isRoof) {
+    const w = P.win[P.outW[0]];
+    add(2.02, w.side * 0.1, 1.12, P.buffetLow ? 'osc' : 'int');
+  }
+  // 舱内体积补充种子：开窗有穿堂风时在舱内空气层均匀撒种，加密舱内流线（全关时 U=0 自动追踪失败）
+  // 数量由「流线密度」滑块控制（0.3×~2×）：基础网格 99 个，加密时按需叠加补充网格；低差异排序保证任意数量分布均匀
+  if (P.regime !== 'closed' && P.U > 0.02) {
+    const xsI = [1.48, 1.66, 1.86, 2.06, 2.26, 2.48, 2.70, 2.92, 3.14, 3.36, 3.58, 3.78];
+    const baseI = [], extraI = [];
+    for (const sx of xsI) {
+      for (const sy of [-0.48, 0, 0.48]) for (const sz of [0.95, 1.16, 1.38]) {
+        if (sx < 1.95 && sz < 1.05) continue;   // 前部低位避开仪表台内部
+        baseI.push([sx, sy, sz]);
+      }
+      for (const sy of [-0.24, 0.24]) for (const sz of [0.95, 1.055, 1.16, 1.27, 1.38]) {
+        if (sx < 1.95 && sz < 1.05) continue;
+        extraI.push([sx, sy, sz]);
+      }
+      for (const sy of [-0.48, 0, 0.48]) for (const sz of [1.055, 1.27]) extraI.push([sx, sy, sz]);
+    }
+    const phi = 0.61803398875;
+    const spread = arr => arr.map((v, i) => [((i + 1) * phi) % 1, v]).sort((a, b) => a[0] - b[0]).map(t => t[1]);
+    const d = clamp(streamDensity, 0.25, 2);
+    const pick = [];
+    if (d <= 1) {
+      const o = spread(baseI), n = Math.max(8, Math.round(o.length * d));
+      for (let i = 0; i < n; i++) pick.push(o[i]);
+    } else {
+      const o = spread(extraI), n = Math.min(o.length, Math.round(o.length * (d - 1)));
+      pick.push(...baseI, ...o.slice(0, n));
+    }
+    // 种子不能落在座椅/乘员/仪表台等固体内部：原位不可用时就近挪到旁边空气里
+    const freeSeed = (x, y, z) => {
+      if (inCabinRaw(x, y, z) && cabinObstacleSDF(x, y, z) > 0.025) return [x, y, z];
+      const offs = [[0.14, 0, 0], [-0.14, 0, 0], [0, 0, 0.14], [0, 0, -0.14], [0, 0.14, 0], [0, -0.14, 0],
+        [0.2, 0.12, 0.14], [-0.2, -0.12, 0.14], [0, 0.18, 0.12], [0, -0.18, 0.12], [0.22, 0, 0.16], [-0.22, 0, 0.16]];
+      for (const o of offs) {
+        const q = [x + o[0], y + o[1], z + o[2]];
+        if (inCabinRaw(q[0], q[1], q[2]) && cabinObstacleSDF(q[0], q[1], q[2]) > 0.025) return q;
+      }
+      return null;
+    };
+    for (const q of pick) { const fs = freeSeed(q[0], q[1], q[2]); if (fs) add(fs[0], fs[1], fs[2], 'int'); }
+  }
+  const ds = 0.075, maxSteps = 300;
+  const nearCar = (px, py, pz) => px > -0.15 && px < 4.72 && Math.abs(py) < 1.35 && pz > 0.2 && pz < 1.78;
+  for (const sd of seeds) {
+    let x = sd.x, y = sd.y, z = sd.z;
+    const pts = [];
+    let exited = false, exitTravel = 0, graze = 0;
+    if (nearCar(x, y, z) && carSDF(x, y, z, P) < 0) continue;   // 起点落在固体内：丢弃
+    for (let i = 0; i < maxSteps; i++) {
+      const f = field(x, y, z, 0, true);
+      const mag = Math.hypot(f[0], f[1], f[2]);
+      if (mag < 0.03) break;
+      pts.push([x, y, z, mag]);
+      let nx = x + f[0] / mag * ds, ny = y + f[1] / mag * ds, nz = z + f[2] / mag * ds;
+      // —— 固体碰撞：撞到乘员/座椅/仪表台/车身外板/玻璃时，去掉指向固体的法向分量，沿表面切向滑移
+      if (nearCar(nx, ny, nz)) {
+        const sN = carSDF(nx, ny, nz, P);
+        if (sN < 0.008) {
+          if (sN < -0.05) break;   // 一步已深入固体内部：直接终止
+          const e = 0.012;
+          let gx = carSDF(nx + e, ny, nz, P) - carSDF(nx - e, ny, nz, P);
+          let gy = carSDF(nx, ny + e, nz, P) - carSDF(nx, ny - e, nz, P);
+          let gz = carSDF(nx, ny, nz + e, P) - carSDF(nx, ny, nz - e, P);
+          const gl = Math.hypot(gx, gy, gz);
+          if (gl < 1e-9) break;
+          gx /= gl; gy /= gl; gz /= gl;
+          const vn = f[0] * gx + f[1] * gy + f[2] * gz;
+          const tx = f[0] - vn * gx, ty = f[1] - vn * gy, tz = f[2] - vn * gz;
+          const tl = Math.hypot(tx, ty, tz);
+          if (vn < 0 && tl < mag * 0.15) break;      // 正撞固体表面（几乎无切向分量）：流线止于壁面
+          if (tl < 1e-3) break;
+          nx = x + tx / tl * ds + gx * 0.014;
+          ny = y + ty / tl * ds + gy * 0.014;
+          nz = z + tz / tl * ds + gz * 0.014;
+          if (carSDF(nx, ny, nz, P) < -0.008) break;  // 滑移后仍陷入固体：终止
+          if (++graze > 70) break;
+        } else if (sN > 0.05) graze = 0;
+      }
+      // —— 舱内外穿越只允许经开启的车窗洞口（前后挡风玻璃/车顶/底板/关闭车窗不可穿越）
+      const inA = inCabinRaw(x, y, z), inB = inCabinRaw(nx, ny, nz);
+      if (inA !== inB) {
+        const okCross = inA ? openingAllowsCross(P, x, y, z, nx, ny, nz) : openingAllowsCross(P, nx, ny, nz, x, y, z);
+        if (!okCross) break;
+        exited = inA;
+      }
+      if (!inA && !inB) {
+        // 出窗后的外流只保留一小段尾迹，不在车尾拉长串遮挡后挡风玻璃；纯车外流线到车尾后即收束
+        if (exited) { exitTravel += ds; if (exitTravel > 0.6) break; }
+        if (nx > 4.6) break;
+      }
+      x = nx; y = ny; z = nz;
+      if (x < -1.6 || x > 6.6 || Math.abs(y) > 2.3 || z < 0.04 || z > 2.7) break;
+    }
+    if (pts.length < 10) continue;
+    const arrive = [0], arc = [0];
+    for (let i = 1; i < pts.length; i++) {
+      const a = pts[i - 1], b = pts[i];
+      const d = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
+      const mm = Math.max(0.08, (a[3] + b[3]) / 2);
+      arc.push(arc[i - 1] + d);
+      arrive.push(arrive[i - 1] + d / mm);
+    }
+    paths.push({
+      pts, arrive, arc, kind: sd.kind, fpKeep: !!sd.fpKeep,
+      cycle: arrive[arrive.length - 1] + 0.5
+    });
+  }
+  return paths;
+}
+
+/* =====================================================================
+   4. 颗粒物系统（暖灰=车内原有浮尘；紫色=外部卷入扬尘）
+   ===================================================================== */
+function particleCap() { return compare ? 300 : 600; }
+const rnd = (a, b) => a + Math.random() * (b - a);
+
+function spawnParticle(m, type, kind, x, y, z) {
+  const cap = particleCap();
+  const init = p => {
+    p.active = true; p.type = type; p.kind = kind;
+    p.x = p.px = x; p.y = p.py = y; p.z = p.pz = z;
+    p.age = 0; p.seed = Math.random(); p.inside = (type === 'in');
+  };
+  if (m.pool.length < cap) {
+    const p = {}; init(p); m.pool.push(p); return p;
+  }
+  for (let i = 0; i < m.pool.length; i++) {
+    if (!m.pool[i].active) { init(m.pool[i]); return m.pool[i]; }
+  }
+  return null;
+}
+
+function windowOpenAt(P, side, x, z) {
+  for (const k of WKEYS) {
+    const w = P.win[k];
+    if (!w.open || w.side !== side) continue;
+    if (x >= w.x0 - 0.02 && x <= w.x1 + 0.02 && z >= w.gapLow - 0.025 && z <= w.top + 0.08) return true;
+  }
+  return false;
+}
+
+function wallClamp(p, P) {
+  const c = CAR.cabin;
+  const side = p.y >= 0 ? 1 : -1;
+  if (Math.abs(p.y) > c.y1 && p.x > c.x0 && p.x < c.x1 && p.z > c.z0 && p.z < c.z1 + 0.06) {
+    if (!windowOpenAt(P, side, p.x, p.z)) { p.y = side * (c.y1 - 0.005); return 'clamp'; }
+    return 'exit-window';
+  }
+  if (p.x < c.x0 && p.x > c.x0 - 0.4 && Math.abs(p.y) < c.y1 && p.z > c.z0 && p.z < c.z1) {
+    if (P.leakSupply && p.z < 1.15 && Math.abs(p.y) < 0.62) { /* 前部缝隙补入通道 */ }
+    else { p.x = c.x0 + 0.006; }
+  }
+  if (p.x > c.x1 && p.x < c.x1 + 0.4 && Math.abs(p.y) < c.y1 && p.z > c.z0 && p.z < c.z1) {
+    if ((P.leakRelief || P.leakSupply) && p.z < 1.15 && Math.abs(p.y) < 0.62) return 'relief';
+    p.x = c.x1 - 0.006;
+  }
+  if (p.z < c.z0 && p.x > c.x0 && p.x < c.x1 && Math.abs(p.y) < c.y1) p.z = c.z0 + 0.003;
+  if (p.z > c.z1 && p.x > c.x0 && p.x < c.x1 && Math.abs(p.y) < c.y1) {
+    if (inRoofGap(P, p.x, p.y)) return 'exit-roof';   // 开启的天窗洞口允许颗粒向上排出
+    p.z = c.z1 - 0.006;
+  }
+  return 'ok';
+}
+
+function pickExtSpawn(P, oscNow) {
+  const cands = [];
+  for (const k of ALLW) {
+    const w = P.win[k];
+    if (w.status === 'in') cands.push({ k, wt: w.area });
+    else if (w.status === 'osc' && oscNow > 0.15) cands.push({ k, wt: w.area * 0.75 });
+  }
+  if (P.leakSupply) cands.push({ leak: true, wt: 0.45 * (P.A_Rt + (P.A_St || 0)) });
+  if (!cands.length) return null;
+  let total = 0; for (const c of cands) total += c.wt;
+  let r = Math.random() * total, pick = cands[0];
+  for (const c of cands) { r -= c.wt; if (r <= 0) { pick = c; break; } }
+  if (pick.leak) return [rnd(1.46, 1.64), rnd(-0.4, 0.4), rnd(0.76, 0.98)];
+  const w = P.win[pick.k];
+  const halfGap = (w.gapHigh - w.gapLow) * 0.5, halfX = (w.x1 - w.x0) * 0.5;
+  if (w.isRoof) {
+    return [w.xc + rnd(-0.8, 0.8) * halfX, rnd(-0.3, 0.3), 1.61 + Math.random() * 0.1];
+  }
+  return [
+    w.xc + rnd(-0.85, 0.85) * halfX,
+    w.side * (0.93 + Math.random() * 0.13),
+    w.zc + rnd(-0.75, 0.75) * halfGap
+  ];
+}
+
+function updateParticles(m, dt, dvt) {
+  const P = m.phys, s = m.state, cap = particleCap();
+  const F = m.field, vt = m.vt;
+  const oscNow = Math.sin(2 * Math.PI * BUFFET_HZ * vt);
+  const gainF = gain;
+
+  /* ---- 目标数量（只影响视觉，不影响物理量）---- */
+  const resLift = (1 - s.clean / 100) * 60 * Math.pow(clamp(P.v / 160, 0, 1), 1.6) * P.gate;
+  let tIn = gainF * (10 + (1 - s.clean / 100) * 120 + resLift);
+  const openFlow = P.gate * Math.sqrt(P.A_W / 0.84);
+  let tExt = (P.gate > 0.03 && P.v > 3) ? gainF * (s.dust / 100) * (12 + 80 * openFlow) : 0;
+  let tAmb = (P.v > 2) ? gainF * (s.dust / 100) * 44 * (0.35 + 0.65 * clamp(P.v / 60, 0, 1)) : 0;
+  const total = tIn + tExt + tAmb;
+  const sc = total > cap * 0.94 ? (cap * 0.94) / total : 1;
+  tIn *= sc; tExt *= sc; tAmb *= sc;
+
+  /* ---- 更新 ----
+     修正：先把结果统计出来，再补充/削减数量 */
+  let nIn = 0, nExt = 0, nAmb = 0;
+  const liftActive = P.gate > 0.05 && P.U > 0.6;
+  const moveMul = dt * timeMul;
+  for (const p of m.pool) {
+    if (!p.active) continue;
+    p.px = p.x; p.py = p.y; p.pz = p.z;
+    p.age += dt;
+    if (p.type === 'in') {
+      const f = F(p.x, p.y, p.z, vt, false);
+      let dzVis = -0.03;                                    // 缓慢重力沉降（视觉 m/s）
+      if (liftActive && p.z < 0.95) {
+        dzVis += 0.32 * (P.U / 8) * (0.5 + 0.5 * Math.sin(vt * 4.5 + p.seed * 20 + p.x * 3));
+      }
+      p.x += f[0] * dvt; p.y += f[1] * dvt; p.z += (f[2] + 0.0) * dvt + dzVis * moveMul;
+      const res = wallClamp(p, P);
+      if (res === 'relief' || res === 'exit-window' || res === 'exit-roof' || Math.abs(p.y) > CAR.cabin.y1 + 0.08) { p.active = false; continue; }
+      nIn++;
+    } else {
+      const f = F(p.x, p.y, p.z, vt, false);
+      p.x += f[0] * dvt; p.y += f[1] * dvt; p.z += f[2] * dvt - 0.006 * moveMul;
+      if (p.x > 6.6 || p.x < -1.9 || Math.abs(p.y) > 2.3 || p.z < 0.03 || p.z > 2.65 || p.age > 35) { p.active = false; continue; }
+      if (p.inside) {
+        const res = wallClamp(p, P);
+        if (res === 'relief') { p.active = false; continue; }
+        if (res === 'exit-roof') { p.inside = false; }
+        else {
+          const c = CAR.cabin;
+          if (!(p.x > c.x0 - 0.12 && p.x < c.x1 + 0.12 && Math.abs(p.y) < c.y1 + 0.12 && p.z > c.z0 - 0.06 && p.z < c.z1 + 0.06)) {
+            p.inside = false;   // 已从开启的车窗穿出
+          }
+        }
+      } else {
+        const c = CAR.cabin;
+        if (insideCabinBox(p.x, p.y, p.z)) {
+          const side = p.y >= 0 ? 1 : -1;
+          if (windowOpenAt(P, side, p.x, p.z) || inRoofGap(P, p.x, p.y) || (P.leakSupply && p.x < c.x0 + 0.2 && p.z < 1.15 && Math.abs(p.y) < 0.62)) {
+            p.inside = true;
+          } else {
+            p.active = false; continue;     // 撞到车身
+          }
+        }
+      }
+      if (p.kind === 'ext') nExt++; else nAmb++;
+    }
+  }
+
+  /* ---- 数量调节 ---- */
+  const killRandom = (pred, excess) => {
+    if (excess <= 0) return;
+    const rate = Math.min(1, dt * 3.5);
+    for (let i = 0; i < m.pool.length && excess > 0; i++) {
+      const p = m.pool[i];
+      if (p.active && p.age > 0.7 && pred(p) && Math.random() < rate) { p.active = false; excess--; }
+    }
+  };
+  killRandom(p => p.type === 'in', Math.ceil(nIn - tIn));
+  killRandom(p => p.type === 'out' && p.kind === 'ext', Math.ceil(nExt - tExt));
+  killRandom(p => p.type === 'out' && p.kind === 'amb', Math.ceil(nAmb - tAmb));
+
+  const grow = (deficit) => Math.min(deficit, Math.max(1, Math.ceil(deficit * Math.min(1, dt * 6))));
+  let dIn = Math.round(tIn) - nIn;
+  if (dIn > 0) {
+    const nn = grow(dIn);
+    for (let i = 0; i < nn; i++) {
+      const onFloor = Math.random() < 0.35;
+      const x = onFloor ? rnd(1.55, 3.45) : rnd(1.76, 3.45), y = rnd(-0.7, 0.7);
+      const z = onFloor ? rnd(0.52, 0.58) : rnd(0.6, 1.38);
+      if (!spawnParticle(m, 'in', 'in', x, y, z)) break;
+    }
+  }
+  let dAmb = Math.round(tAmb) - nAmb;
+  if (dAmb > 0) {
+    const nn = grow(dAmb);
+    for (let i = 0; i < nn; i++) {
+      const y = rnd(-1.65, 1.65), z = rnd(0.15, 1.9);
+      if (!spawnParticle(m, 'out', 'amb', rnd(-0.95, -0.3), y, z)) break;
+    }
+  }
+  let dExt = Math.round(tExt) - nExt;
+  if (dExt > 0) {
+    const nn = grow(dExt);
+    for (let i = 0; i < nn; i++) {
+      const sp = pickExtSpawn(P, oscNow);
+      if (!sp) break;
+      if (!spawnParticle(m, 'out', 'ext', sp[0], sp[1], sp[2])) break;
+    }
+  }
+}
+
+/* =====================================================================
+   5. 渲染：自由视角轨道相机 + 三维车身 + 各图层
+   ===================================================================== */
+const layers = { stream: true, particles: true, pressure: true, notes: true, detail: true };
+let view = 'side';          // 'side' | 'top' | 'iso' | 'free'
+let activeKey = 'A';
+let compare = false;
+let gain = 1;
+let streamDensity = 1;
+let playing = true;
+let timeMul = 1;
+let simT = 0;
+let models = null;          // 由 init() 建立
+
+/* ---------------- 轨道相机（正交投影）：左键拖动旋转，滚轮缩放 ---------------- */
+const CAM_PRESETS = {
+  side: { az: 0, el: 0, zoom: 1 },
+  top: { az: 0, el: 90, zoom: 1 },
+  iso: { az: -38, el: 30, zoom: 1.04 }
+};
+const CAM_TARGET = { x: 2.3, y: 0, z: 0.85 };
+const CAM_LIMIT = { elMin: 2, elMax: 90, zoomMin: 0.65, zoomMax: 1.9 };
+let camAz = 0, camEl = 0, camZoom = 1;     // 方位角（度，绕竖轴）· 仰角（度）· 缩放
+let fpSeat = null;                         // 第一人称所在座位（null = 轨道视角）
+let fpYaw = 0, fpPitch = 0, fpZoom = 1;    // 第一人称：转头左右 / 抬头低头 / 变焦（位置固定）
+let hoverSeat = null;                      // 当前悬停的人体座位
+
+const SEAT_INFO = {
+  fl: { x0: 2.16, yc: -0.42, label: '主驾（左前）', shirt: [86, 132, 178], pants: [58, 70, 90], hair: [56, 44, 36], skin: [232, 196, 160] },
+  fr: { x0: 2.16, yc: 0.42, label: '副驾（右前）', shirt: [86, 160, 142], pants: [60, 74, 78], hair: [72, 52, 38], skin: [236, 202, 168] },
+  rl: { x0: 3.00, yc: -0.42, label: '左后', shirt: [142, 118, 172], pants: [62, 62, 86], hair: [44, 40, 46], skin: [228, 190, 154] },
+  rr: { x0: 3.00, yc: 0.42, label: '右后', shirt: [186, 142, 106], pants: [72, 64, 58], hair: [66, 46, 34], skin: [234, 198, 162] }
+};
+function fpEye(seat) { const p = SEAT_INFO[seat]; return [p.x0 + 0.315, p.yc, 1.285]; }
+function camKf(cam) {
+  return cam.persp ? clamp(0.8 * (cam.rect.w / 720), 0.62, 1.1) : clamp(cam.s / 165, 0.62, 1.12);
+}
+
+const HINT_ORBIT = '中键拖动旋转视角 · 滚轮缩放';
+const HINT_FP = '中键拖动环视（位置固定） · 滚轮变焦 · 点击其他乘员切换 · Esc 退出';
+function enterFP(seat) {
+  if (!seat || !SEAT_INFO[seat]) return;
+  fpSeat = seat; fpYaw = 0; fpPitch = -6; fpZoom = 1; hoverSeat = null;
+  $$('#viewSwitch .btn').forEach(x => x.classList.remove('on'));
+  const ex = document.getElementById('fpExit'); if (ex) ex.classList.add('show');
+  const hint = document.getElementById('viewHint'); if (hint) hint.textContent = HINT_FP;
+  needsRedraw = true; panelDirty = true;
+  refreshBadges();
+}
+function exitFP(keepView) {
+  if (!fpSeat) return;
+  fpSeat = null; hoverSeat = null;
+  const ex = document.getElementById('fpExit'); if (ex) ex.classList.remove('show');
+  const hint = document.getElementById('viewHint'); if (hint) hint.textContent = HINT_ORBIT;
+  if (!keepView) $$('#viewSwitch .btn').forEach(x => x.classList.toggle('on', x.dataset.view === view));
+  if (canvasEl) canvasEl.style.cursor = 'default';
+  needsRedraw = true; panelDirty = true;
+  if (keepView) return;
+  refreshBadges();
+}
+
+/* 第一人称视线遮挡：从乘员眼睛看向空间点，视线被车顶/车身/柱挡住则不可见（玻璃/窗口按透明处理） */
+let roofAperture = null;   // 当前绘制的模型若开启天窗，记录其开口（第一视角仰视时经天窗可见舱外）
+function fpPointVisible(cam, x, y, z) {
+  if (!cam.persp) return true;
+  const e = cam.eye;
+  if (x > 1.40 && x < 3.90 && Math.abs(y) < 0.88 && z > 0.50 && z < 1.57) return true;   // 座舱内直接可见
+  const dx = x - e[0], dy = y - e[1], dz = z - e[2];
+  const d = [dx, dy, dz];
+  const bounds = [[1.40, 3.90], [-0.88, 0.88], [0.50, 1.57]];
+  let tEx = Infinity, axis = -1, sign = 0;
+  for (let i = 0; i < 3; i++) {
+    if (Math.abs(d[i]) < 1e-9) continue;
+    const b = d[i] > 0 ? bounds[i][1] : bounds[i][0];
+    const t = (b - e[i]) / d[i];
+    if (t > 0 && t < tEx) { tEx = t; axis = i; sign = Math.sign(d[i]); }
+  }
+  if (axis < 0) return true;
+  const ex = e[0] + dx * tEx, ey = e[1] + dy * tEx, ez = e[2] + dz * tEx;
+  if (axis === 0) {
+    if (sign < 0) return Math.abs(ey) <= 0.80 && ez >= 0.98 && ez <= 1.54;   // 前风挡
+    return Math.abs(ey) <= 0.76 && ez >= 1.06 && ez <= 1.54;                 // 后风挡
+  }
+  if (axis === 1) {
+    if (ez < 1.0 || ez > 1.52) return false;                                 // 窗带以外是车身
+    if (ex >= 2.60 && ex <= 2.74) return false;                              // B 柱不透明
+    return (ex >= 1.80 && ex <= 2.60) || (ex >= 2.74 && ex <= 3.54);         // 前/后侧窗
+  }
+  if (axis === 2 && sign > 0 && roofAperture) {                              // 开启的天窗：仰视可见舱外
+    const ws = roofAperture;
+    return ex >= ws.gx0 && ex <= ws.gx1 && ey >= ws.gy0 && ey <= ws.gy1;
+  }
+  return false;                                                              // 车顶（天窗关闭）/ 车底遮挡
+}
+
+function fpShake(m) {
+  if (!m || !m.phys || !layers.detail) return [0, 0];
+  const P = m.phys, t = simT;
+  let yaw = 0, pit = 0;
+  if (P.buffetAmt > 0.25 && P.v > 2) {
+    const a = P.buffetAmt * (P.buffetLow ? 1 : 0.65);
+    yaw += Math.sin(2 * Math.PI * BUFFET_HZ * t) * 0.9 * a;
+    pit += Math.cos(2 * Math.PI * BUFFET_HZ * t * 1.31) * 0.6 * a;
+  }
+  const hiV = clamp((P.v - 90) / 70, 0, 1);
+  if (hiV > 0 && P.vms > 25) {
+    pit += Math.sin(t * 11.3) * 0.2 * hiV;
+    yaw += Math.sin(t * 9.1 + 1.2) * 0.16 * hiV;
+  }
+  return [yaw, pit];
+}
+
+function makeCam(rect, m) {
+  const cx = rect.x + rect.w / 2, cy = rect.y + rect.h / 2 + 4;
+  if (fpSeat) {
+    // —— 第一人称透视相机：位置固定在乘员眼睛，仅可转头/俯仰（中键拖动）与变焦（滚轮）
+    const e = fpEye(fpSeat);
+    const sk = fpShake(m);
+    const yaw = (fpYaw + sk[0]) * Math.PI / 180, pit = (fpPitch + sk[1]) * Math.PI / 180;
+    const cp = Math.cos(pit), sp = Math.sin(pit);
+    const f = [-Math.cos(yaw) * cp, -Math.sin(yaw) * cp, sp];             // yaw=0 朝车头（−x）
+    const r = [-Math.sin(yaw), Math.cos(yaw), 0];
+    const u = [r[1] * f[2] - r[2] * f[1], r[2] * f[0] - r[0] * f[2], r[0] * f[1] - r[1] * f[0]];
+    const focal = Math.max(160, rect.w * 0.5) * fpZoom;
+    return {
+      persp: true, s: 0, rect, cx, cy, f, r, u, eye: e, focal, near: 0.05, elDeg: Math.max(0, -fpPitch),
+      toCam(x, y, z) {
+        const dx = x - e[0], dy = y - e[1], dz = z - e[2];
+        return [dx * r[0] + dy * r[1] + dz * r[2], dx * u[0] + dy * u[1] + dz * u[2], dx * f[0] + dy * f[1] + dz * f[2]];
+      },
+      viewZ(x, y, z) { return this.toCam(x, y, z)[2]; },
+      ok(x, y, z) { return this.toCam(x, y, z)[2] > 0.06; },
+      proj(x, y, z) {
+        const c = this.toCam(x, y, z), zz = Math.max(c[2], 0.05);
+        return [cx + c[0] / zz * focal, cy - c[1] / zz * focal];
+      },
+      pxScale(x, y, z) { const zz = this.toCam(x, y, z)[2]; return zz > 0.06 ? focal / zz : 0; },
+      depth(x, y, z) { return -this.toCam(x, y, z)[2]; }
+    };
+  }
+  const az = camAz * Math.PI / 180, el = camEl * Math.PI / 180;
+  const ce = Math.cos(el), se = Math.sin(el);
+  // camDir：目标 → 相机；r：屏幕右方向；u：屏幕上方向（camDir × r）
+  const camDir = [Math.sin(az) * ce, -Math.cos(az) * ce, se];
+  const r = [Math.cos(az), Math.sin(az), 0];
+  const u = [camDir[1] * r[2] - camDir[2] * r[1],
+             camDir[2] * r[0] - camDir[0] * r[2],
+             camDir[0] * r[1] - camDir[1] * r[0]];
+  const s = Math.min(rect.w / 6.0, rect.h / 3.5) * camZoom;
+  const tx = CAM_TARGET.x, ty = CAM_TARGET.y, tz = CAM_TARGET.z;
+  return {
+    persp: false, s, rect, cx, cy, camDir, r, u, t: [tx, ty, tz], elDeg: camEl,
+    toCam(x, y, z) {
+      const dx = x - tx, dy = y - ty, dz = z - tz;
+      return [dx * r[0] + dy * r[1] + dz * r[2],
+              dx * u[0] + dy * u[1] + dz * u[2],
+              10 - (dx * camDir[0] + dy * camDir[1] + dz * camDir[2])];
+    },
+    viewZ() { return NaN; },
+    ok() { return true; },
+    proj(x, y, z) {
+      const dx = x - tx, dy = y - ty, dz = z - tz;
+      return [cx + (dx * r[0] + dy * r[1] + dz * r[2]) * s,
+              cy - (dx * u[0] + dy * u[1] + dz * u[2]) * s];
+    },
+    pxScale() { return s; },
+    depth(x, y, z) {   // 沿 camDir：数值越大离相机越近
+      return (x - tx) * camDir[0] + (y - ty) * camDir[1] + (z - tz) * camDir[2];
+    }
+  };
+}
+
+function setCamPreset(name) {
+  const p = CAM_PRESETS[name]; if (!p) return;
+  if (fpSeat) exitFP(true);
+  camAz = p.az; camEl = p.el; camZoom = p.zoom;
+  view = name;
+  $$('#viewSwitch .btn').forEach(x => x.classList.toggle('on', x.dataset.view === name));
+  refreshBadges();
+  needsRedraw = true;
+}
+
+/* ---------------- 基础绘图工具 ---------------- */
+function rrPath(ctx, x, y, w, h, r) {
+  r = Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y); ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+  ctx.lineTo(x + w, y + h - r); ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  ctx.lineTo(x + r, y + h); ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+  ctx.lineTo(x, y + r); ctx.quadraticCurveTo(x, y, x + r, y);
+  ctx.closePath();
+}
+function camScreen(cam, X, Y, Z) {
+  return cam.persp ? [cam.cx + X / Z * cam.focal, cam.cy - Y / Z * cam.focal]
+                   : [cam.cx + X * cam.s, cam.cy - Y * cam.s];
+}
+function clipPolyCam(cam, pts) {
+  const cs = pts.map(p => cam.toCam(p[0], p[1], p[2]));
+  if (!cam.persp) return cs;
+  const N = cam.near, out = [], n = cs.length;
+  for (let i = 0; i < n; i++) {
+    const a = cs[i], b = cs[(i + 1) % n];
+    const ain = a[2] >= N, bin = b[2] >= N;
+    if (ain) out.push(a);
+    if (ain !== bin) {
+      const t = (N - a[2]) / (b[2] - a[2]);
+      out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, N]);
+    }
+  }
+  return out;
+}
+function quadPath3(ctx, cam, pts) {
+  const cs = clipPolyCam(cam, pts);
+  ctx.beginPath();
+  for (let i = 0; i < cs.length; i++) {
+    const q = camScreen(cam, cs[i][0], cs[i][1], cs[i][2]);
+    if (i) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]);
+  }
+  ctx.closePath();
+  return cs.length >= 3;
+}
+
+const TONE_RGB = {
+  pos: [249, 115, 22], neg: [56, 189, 248], in: [249, 115, 22], out: [56, 189, 248],
+  osc: [251, 191, 36], warn: [251, 191, 36], dust: [167, 139, 250], info: [120, 136, 155],
+  closed: [110, 119, 129], gray: [139, 148, 158]
+};
+const FONT_UI = 'system-ui,"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif';
+
+function drawPill(ctx, cx, cy, text, tone, align, fontSize) {
+  const col = TONE_RGB[tone] || TONE_RGB.gray;
+  fontSize = fontSize || 11;
+  ctx.save();
+  ctx.font = `600 ${fontSize}px ${FONT_UI}`;
+  const tw = ctx.measureText(text).width;
+  const w = tw + 12, h = fontSize + 8;
+  let x = cx - w / 2; if (align === 'left') x = cx; if (align === 'right') x = cx - w;
+  const y = cy - h / 2;
+  ctx.fillStyle = 'rgba(10,15,22,0.88)';
+  rrPath(ctx, x, y, w, h, 5); ctx.fill();
+  ctx.strokeStyle = rgba(col, 0.68); ctx.lineWidth = 1; ctx.stroke();
+  ctx.fillStyle = '#e8eef5'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.fillText(text, x + 6, cy + 0.5);
+  ctx.restore();
+  return { x, y, w, h };
+}
+
+/* ---------------- 第一人称路面：车道线/示廓桩随车速向后流动 ---------------- */
+function drawRoad(ctx, cam, m) {
+  const dist = (m && m.road) || 0;
+  const qd = (pts, fill, stroke) => {
+    if (!quadPath3(ctx, cam, pts)) return;
+    if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+    if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 1; ctx.stroke(); }
+  };
+  const xA = -18, xB = 14, hw = 3.6;
+  // 路面
+  qd([[xA, -hw, -0.02], [xB, -hw, -0.02], [xB, hw, -0.02], [xA, hw, -0.02]], 'rgba(17,24,34,0.92)', 'rgba(70,95,125,0.22)');
+  // 路缘实线
+  for (const sd of [-1, 1]) qd([[xA, sd * 3.16, -0.015], [xB, sd * 3.16, -0.015], [xB, sd * 3.04, -0.015], [xA, sd * 3.04, -0.015]], 'rgba(150,170,195,0.4)');
+  // 车道虚线（y = ±1.75）；车辆朝 −x 行驶，路面标线相对车辆向 +x（车尾）流动
+  const period = 3.2, dashLen = 1.7, off = ((dist % period) + period) % period;
+  for (const ly of [-1.75, 1.75]) {
+    for (let k = -6; k <= 4; k++) {
+      const x1 = k * period + off + 0.4, x2 = x1 + dashLen;
+      if (x2 < xA || x1 > xB) continue;
+      qd([[x1, ly - 0.07, -0.01], [x2, ly - 0.07, -0.01], [x2, ly + 0.07, -0.01], [x1, ly + 0.07, -0.01]], 'rgba(212,224,240,0.52)');
+    }
+  }
+  // 路侧示廓桩（每 6 m 一根，随车速向车尾方向掠过）
+  const pp = 6, po = ((dist % pp) + pp) % pp;
+  for (const sd of [-1, 1]) {
+    for (let k = -4; k <= 3; k++) {
+      const x = k * pp + po + 1.0, y0 = sd * 3.9;
+      if (x < xA || x > xB || !cam.ok(x, y0, 0.5)) continue;
+      const a = cam.proj(x, y0, 0), b = cam.proj(x, y0, 0.9);
+      ctx.strokeStyle = 'rgba(160,182,208,0.55)';
+      ctx.lineWidth = Math.max(1.2, 0.06 * cam.pxScale(x, y0, 0.5));
+      ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+      ctx.fillStyle = sd < 0 ? 'rgba(249,115,22,0.92)' : 'rgba(251,191,36,0.92)';
+      ctx.beginPath(); ctx.arc(b[0], b[1], Math.max(1.6, 0.045 * cam.pxScale(x, y0, 0.9)), 0, Math.PI * 2); ctx.fill();
+    }
+  }
+}
+
+/* ---------------- 背景、地面网格、车影、车头车尾标记 ---------------- */
+function drawBg(ctx, cam, rect, m) {
+  if (cam.persp) { if (layers.detail) drawRoad(ctx, cam, m); return; }
+  ctx.save();
+  ctx.strokeStyle = 'rgba(120,150,185,0.045)'; ctx.lineWidth = 1;
+  const step = 42;
+  ctx.beginPath();
+  for (let gx = rect.x + 14; gx < rect.x + rect.w; gx += step) { ctx.moveTo(gx + 0.5, rect.y); ctx.lineTo(gx + 0.5, rect.y + rect.h); }
+  for (let gy = rect.y + 14; gy < rect.y + rect.h; gy += step) { ctx.moveTo(rect.x, gy + 0.5); ctx.lineTo(rect.x + rect.w, gy + 0.5); }
+  ctx.stroke();
+  // 地面网格（世界 z=0 平面），随仰角淡入
+  const elFade = clamp(camEl / 12, 0, 1);
+  if (elFade > 0.02) {
+    ctx.strokeStyle = `rgba(96,146,196,${0.13 * elFade})`;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let gx = -1; gx <= 6.51; gx += 0.5) {
+      const a = cam.proj(gx, -2.1, 0), b = cam.proj(gx, 2.1, 0);
+      ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]);
+    }
+    for (let gy = -2; gy <= 2.01; gy += 0.5) {
+      const a = cam.proj(-1, gy, 0), b = cam.proj(6.5, gy, 0);
+      ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]);
+    }
+    ctx.stroke();
+    ctx.strokeStyle = `rgba(125,170,220,${0.26 * elFade})`;
+    ctx.beginPath();
+    const a0 = cam.proj(-1, 0, 0), b0 = cam.proj(6.5, 0, 0);
+    ctx.moveTo(a0[0], a0[1]); ctx.lineTo(b0[0], b0[1]);
+    ctx.stroke();
+  } else {
+    // 纯侧视：地平线
+    const a = cam.proj(-1, 0, 0), b = cam.proj(6.5, 0, 0);
+    ctx.strokeStyle = 'rgba(125,211,252,0.24)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(a[0], a[1] + 0.5); ctx.lineTo(b[0], b[1] + 0.5); ctx.stroke();
+  }
+  // 车影
+  ctx.fillStyle = `rgba(0,0,0,${0.36 * Math.max(0.25, elFade)})`;
+  ctx.beginPath();
+  for (let k = 0; k < 24; k++) {
+    const th = k / 24 * Math.PI * 2;
+    const p = cam.proj(2.32 + 2.22 * Math.cos(th), 0.96 * Math.sin(th), 0.01);
+    k ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]);
+  }
+  ctx.closePath(); ctx.fill();
+  ctx.restore();
+}
+
+function drawDirLabels(ctx, cam) {
+  if (cam.persp) return;
+  const kf = clamp(cam.s / 165, 0.62, 1.1);
+  ctx.save();
+  ctx.font = `600 ${Math.max(9, Math.min(12, 11 * kf + 1))}px ${FONT_UI}`;
+  ctx.fillStyle = 'rgba(139,148,158,0.85)'; ctx.textBaseline = 'middle';
+  const f = cam.proj(0.05, 0, 0.0), r = cam.proj(4.58, 0, 0.0);
+  ctx.textAlign = 'right'; ctx.fillText('车头', f[0] - 12 * kf, f[1] + 15 * kf);
+  ctx.textAlign = 'left'; ctx.fillText('车尾', r[0] + 12 * kf, r[1] + 15 * kf);
+  ctx.restore();
+}
+
+/* ---------------- 三维车身（半透明面板按深度排序绘制） ---------------- */
+function faceDepth(cam, pts) {
+  let cx = 0, cy = 0, cz = 0;
+  for (const p of pts) { cx += p[0]; cy += p[1]; cz += p[2]; }
+  const n = pts.length;
+  return cam.depth(cx / n, cy / n, cz / n);
+}
+
+function drawFace(ctx, cam, pts, style) {
+  if (!quadPath3(ctx, cam, pts)) return;
+  if (style.fill) { ctx.fillStyle = style.fill; ctx.fill(); }
+  if (style.tint) { ctx.fillStyle = rgba(pressureRgb(style.tint.cp), style.tint.a); ctx.fill(); }
+  if (style.stroke) {
+    ctx.save();
+    if (style.dash) ctx.setLineDash(style.dash);
+    ctx.strokeStyle = style.stroke; ctx.lineWidth = style.lw || 1; ctx.stroke();
+    ctx.restore();
+  }
+}
+
+function drawCar(ctx, cam, m) {
+  const P = m.phys, L = layers;
+  const list = [];
+  const push = (pts, style) => { list.push({ d: faceDepth(cam, pts) + (style.bias || 0), pts, style }); };
+  const addBox = (x0, x1, y0, y1, z0, z1, style) => {
+    push([[x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1]], style);
+    push([[x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1]], style);
+    push([[x0, y0, z0], [x0, y1, z0], [x0, y1, z1], [x0, y0, z1]], style);
+    push([[x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [x1, y0, z1]], style);
+    push([[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]], style);
+    push([[x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0]], style);
+  };
+  const bodyStroke = 'rgba(125,152,182,0.55)';
+  const glassFill = fpSeat && L.detail ? 'rgba(56,189,248,0.17)' : 'rgba(56,189,248,0.13)';
+
+  // —— 车底
+  push([[0.14, -0.90, 0.34], [4.50, -0.90, 0.34], [4.50, 0.90, 0.34], [0.14, 0.90, 0.34]], { fill: 'rgba(8,13,20,0.4)' });
+  // —— 下侧围（左右）
+  for (const sd of [-1, 1]) {
+    push([[0.22, sd * 0.925, 0.34], [4.50, sd * 0.925, 0.34], [4.50, sd * 0.925, 1.0], [0.22, sd * 0.925, 1.0]],
+      { fill: sd < 0 ? 'rgba(27,38,52,0.55)' : 'rgba(22,32,46,0.46)', stroke: bodyStroke, lw: 1.1 });
+  }
+  // —— 前脸 · 机盖（+0.42）· 前风挡
+  push([[0.10, -0.88, 0.34], [0.10, 0.88, 0.34], [0.07, 0.86, 0.74], [0.07, -0.86, 0.74]], { fill: 'rgba(26,36,50,0.78)', stroke: bodyStroke, lw: 1 });
+  push([[0.07, -0.86, 0.74], [0.07, 0.86, 0.74], [1.18, 0.84, 1.0], [1.18, -0.84, 1.0]],
+    { fill: 'rgba(31,43,59,0.8)', stroke: bodyStroke, lw: 1.1 });
+  push([[1.18, -0.84, 1.0], [1.18, 0.84, 1.0], [1.96, 0.77, 1.58], [1.96, -0.77, 1.58]], { fill: glassFill, stroke: 'rgba(125,211,252,0.45)', lw: 1.1 });
+  // —— 后风挡 · 行李厢盖 · 尾面
+  push([[3.42, -0.77, 1.58], [3.42, 0.77, 1.58], [4.08, 0.84, 1.10], [4.08, -0.84, 1.10]],
+    { fill: glassFill, stroke: 'rgba(125,211,252,0.4)', lw: 1.1 });
+  push([[4.08, -0.84, 1.10], [4.08, 0.84, 1.10], [4.50, 0.86, 1.04], [4.50, -0.86, 1.04]],
+    { fill: 'rgba(31,43,59,0.78)', stroke: bodyStroke, lw: 1 });
+  push([[4.50, -0.86, 0.34], [4.50, 0.86, 0.34], [4.50, 0.86, 1.04], [4.50, -0.86, 1.04]], { fill: 'rgba(22,31,44,0.8)', stroke: bodyStroke, lw: 1 });
+  // —— 车顶（半透明）
+  push([[1.96, -0.77, 1.58], [1.96, 0.77, 1.58], [3.42, 0.77, 1.58], [3.42, -0.77, 1.58]],
+    { fill: 'rgba(56,189,248,0.055)', stroke: 'rgba(140,170,200,0.55)', lw: 1.3, bias: 0.01 });
+  // —— 天窗（车顶玻璃 + 滑开的开口 + 窗框；玻璃开启时向后收拢）
+  {
+    const ws = P.win.sr, zf = 1.589;
+    const sq = (xa, xb, ya, yb) => [[xa, ya, zf], [xb, ya, zf], [xb, yb, zf], [xa, yb, zf]];
+    push(sq(ws.x0, ws.x1, ws.y0, ws.y1), { fill: 'rgba(56,189,248,0.10)', stroke: 'rgba(125,211,252,0.42)', lw: 1, bias: 0.012 });
+    if (ws.open && ws.gx1 - ws.gx0 > 0.012) {
+      push(sq(ws.gx0, ws.gx1, ws.gy0 + 0.02, ws.gy1 - 0.02),
+        { fill: 'rgba(3,8,14,0.42)', stroke: 'rgba(125,211,252,0.9)', lw: 1.4, dash: [5, 3], bias: 0.02 });
+    }
+    if (ws.openFrac < 0.999) {
+      const gxs = ws.openFrac > 0.001 ? ws.gx1 : ws.x0;
+      push(sq(gxs, ws.x1, ws.y0, ws.y1), { fill: 'rgba(56,189,248,0.22)', stroke: 'rgba(125,211,252,0.5)', lw: 1, bias: 0.016 });
+    }
+  }
+
+  // —— 侧围上半（座舱窗带）与四窗
+  for (const sd of [-1, 1]) {
+    const yG = sd * 0.895;
+    push([[1.30, yG, 1.0], [1.97, yG, 1.56], [3.42, yG, 1.56], [4.04, yG, 1.08], [4.04, yG, 1.0]],
+      { fill: 'rgba(56,189,248,0.05)', stroke: 'rgba(125,152,182,0.5)', lw: 1 });
+    // B 柱
+    push([[2.62, sd * 0.912, 1.0], [2.72, sd * 0.912, 1.0], [2.72, sd * 0.912, 1.555], [2.62, sd * 0.912, 1.555]], { fill: 'rgba(24,34,48,0.92)' });
+  }
+  for (const k of WKEYS) {
+    const w = P.win[k], sd = w.side, y = sd * 0.905;
+    const wq = (xa, xb, za, zb) => [[xa, y, za], [xb, y, za], [xb, y, zb], [xa, y, zb]];
+    // 玻璃（保留部分）
+    if (w.gapLow > w.sill + 0.006) push(wq(w.x0, w.x1, w.sill, w.gapLow), { fill: 'rgba(56,189,248,0.2)', stroke: 'rgba(125,211,252,0.45)', lw: 1 });
+    // 开口（玻璃降下后的空档）
+    if (w.gapLow < w.top - 0.006) {
+      push(wq(w.x0, w.x1, w.gapLow, w.top), { fill: 'rgba(3,8,14,0.36)', stroke: 'rgba(125,211,252,0.85)', lw: 1.3, dash: [5, 3] });
+    }
+    // 窗框
+    push(wq(w.x0, w.x1, w.sill, w.top), { fill: null, stroke: w.openFrac > 0.02 ? 'rgba(125,211,252,0.5)' : 'rgba(125,211,252,0.32)', lw: 1 });
+  }
+  // —— 车轮（4 个圆盘，沿 y 轴外侧）
+  for (const sd of [-1, 1]) {
+    for (const wx of [0.86, 3.72]) {
+      const yo = sd * 0.94;
+      const disk = (r) => {
+        const pts = [];
+        for (let k = 0; k < 18; k++) { const th = k / 18 * Math.PI * 2; pts.push([wx + r * Math.cos(th), yo, 0.34 + r * Math.sin(th)]); }
+        return pts;
+      };
+      push(disk(0.345), { fill: '#0a0f15', stroke: '#2d3a4b', lw: 1.6 });
+      push(disk(0.20), { fill: '#131b25', stroke: '#3b4a5e', lw: 1, bias: sd * 0.005 });
+      push(disk(0.055), { fill: '#334155', bias: sd * 0.01 });
+    }
+  }
+  // —— 座舱内部
+  push([[1.42, -0.84, 0.50], [3.86, -0.84, 0.50], [3.86, 0.84, 0.50], [1.42, 0.84, 0.50]], { fill: 'rgba(8,13,20,0.42)' });
+  const seatSt = { fill: 'rgba(62,80,104,0.66)', stroke: 'rgba(130,160,195,0.42)', lw: 1 };
+  const trimSt = { fill: 'rgba(24,34,48,0.6)', stroke: 'rgba(96,120,148,0.35)', lw: 1 };
+  const darkSt = { fill: 'rgba(14,20,29,0.82)', stroke: 'rgba(90,112,138,0.42)', lw: 1 };
+  // 仪表台（基础）；写实细节只在「细节」开关开启时绘制
+  const det = L.detail;
+  addBox(1.42, 1.72, -0.76, 0.76, 0.80, 1.0, { fill: 'rgba(30,42,58,0.78)', stroke: 'rgba(125,152,182,0.45)', lw: 1 });
+  if (det) {
+    // 仪表罩/仪表屏 + 中控屏 + 中央通道/挡把/扶手
+    addBox(1.44, 1.60, -0.64, -0.20, 1.0, 1.15, darkSt);
+    push([[1.588, -0.60, 1.02], [1.588, -0.24, 1.02], [1.588, -0.24, 1.12], [1.588, -0.60, 1.12]],
+      { fill: 'rgba(56,189,252,0.5)', stroke: 'rgba(125,211,252,0.8)', lw: 1, bias: 0.03 });
+    addBox(1.44, 1.58, -0.06, 0.30, 1.0, 1.17, darkSt);
+    push([[1.588, -0.03, 1.02], [1.588, 0.27, 1.02], [1.588, 0.27, 1.14], [1.588, -0.03, 1.14]],
+      { fill: fpSeat ? 'rgba(56,189,252,0.42)' : 'rgba(56,189,252,0.24)', stroke: 'rgba(125,211,252,0.55)', lw: 1, bias: 0.03 });
+    addBox(1.74, 2.44, -0.10, 0.10, 0.52, 0.80, trimSt);
+    addBox(1.82, 1.94, -0.035, 0.035, 0.80, 0.93, darkSt);
+    addBox(2.30, 2.40, -0.095, 0.095, 0.80, 0.86, { fill: 'rgba(40,54,72,0.8)', stroke: 'rgba(120,145,172,0.4)', lw: 1 });
+    // 门板内饰（左右）：内饰板 + 扶手 + 门拉手 + 窗台饰条
+    for (const sd of [-1, 1]) {
+      push([[0.45, sd * 0.892, 0.40], [4.34, sd * 0.892, 0.40], [4.34, sd * 0.892, 0.985], [0.45, sd * 0.892, 0.985]],
+        { fill: 'rgba(26,36,50,0.62)', stroke: 'rgba(96,120,148,0.3)', lw: 1 });
+      addBox(1.66, 2.62, sd * 0.86, sd * 0.885, 0.78, 0.86, trimSt);
+      addBox(1.72, 1.88, sd * 0.868, sd * 0.885, 0.88, 0.94, { fill: 'rgba(70,88,112,0.8)', stroke: 'rgba(130,155,185,0.45)', lw: 1 });
+      push([[0.5, sd * 0.888, 0.985], [4.3, sd * 0.888, 0.985], [4.3, sd * 0.888, 1.012], [0.5, sd * 0.888, 1.012]],
+        { fill: 'rgba(16,24,34,0.8)', bias: 0.01 });
+    }
+    // 顶棚内衬（绕开天窗开口的环形）+ 遮阳板 + 内后视镜
+    {
+      const hl = { fill: 'rgba(28,38,52,0.55)', stroke: 'rgba(96,120,148,0.28)', lw: 1, bias: 0.012 };
+      push([[2.0, -0.74, 1.565], [3.4, -0.74, 1.565], [3.4, -0.36, 1.565], [2.0, -0.36, 1.565]], hl);
+      push([[2.0, 0.36, 1.565], [3.4, 0.36, 1.565], [3.4, 0.74, 1.565], [2.0, 0.74, 1.565]], hl);
+      push([[2.0, -0.36, 1.565], [2.02, -0.36, 1.565], [2.02, 0.36, 1.565], [2.0, 0.36, 1.565]], hl);
+      push([[2.70, -0.36, 1.565], [3.4, -0.36, 1.565], [3.4, 0.36, 1.565], [2.70, 0.36, 1.565]], hl);
+    }
+    addBox(1.86, 1.95, -0.72, -0.26, 1.525, 1.555, darkSt);
+    addBox(1.86, 1.95, 0.26, 0.72, 1.525, 1.555, darkSt);
+    addBox(1.90, 1.935, -0.125, 0.125, 1.44, 1.545, { fill: 'rgba(30,42,58,0.85)', stroke: 'rgba(125,152,182,0.5)', lw: 1 });
+    addBox(1.895, 1.925, -0.02, 0.02, 1.545, 1.565, darkSt);
+    // 外后视镜（车门外侧，左右各一）
+    for (const sd of [-1, 1]) {
+      addBox(1.60, 1.70, sd * 1.005, sd * 1.02, 0.96, 1.0, darkSt);
+      addBox(1.54, 1.74, sd * 1.02, sd * 1.15, 0.96, 1.07, { fill: 'rgba(24,34,48,0.9)', stroke: 'rgba(125,152,182,0.5)', lw: 1 });
+    }
+  }
+  // 座椅 + 乘员（四座各一人体模型；第一人称时隐藏自己的头/躯干/手臂，仅保留自己的腿）
+  const hideSeat = fpSeat;
+  const rgbaA = (c, a) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
+  const lighten = (c, f) => c.map(v => Math.round(v + (255 - v) * f));
+  const addPerson = (seat) => {
+    const info = SEAT_INFO[seat], x0 = info.x0, yc = info.yc;
+    const hide = seat === hideSeat;
+    const hov = !hide && seat === hoverSeat;
+    const shirt = hov ? lighten(info.shirt, 0.34) : info.shirt;
+    const pants = hov ? lighten(info.pants, 0.30) : info.pants;
+    const hi = hov ? '#fbbf24' : null;
+    const cSt = { fill: rgbaA(shirt, hov ? 0.92 : 0.76), stroke: hi || rgbaA(lighten(shirt, 0.45), 0.55), lw: hov ? 1.9 : 1 };
+    const pSt = { fill: rgbaA(pants, hov ? 0.92 : 0.78), stroke: hi || rgbaA(lighten(pants, 0.4), 0.5), lw: hov ? 1.9 : 1 };
+    const sSt = { fill: hov ? '#4a3b25' : '#171e29', stroke: hi, lw: 1 };
+    const skSt = { fill: rgbaA(info.skin, hov ? 0.96 : 0.9), stroke: hi || rgbaA([120, 96, 76], 0.5), lw: hov ? 1.5 : 1 };
+    // 大腿 · 小腿 · 鞋（第一人称时自己的腿也保留）
+    for (const sd of [-1, 1]) {
+      const ya = Math.min(yc + sd * 0.012, yc + sd * 0.125), yb = Math.max(yc + sd * 0.012, yc + sd * 0.125);
+      addBox(x0 - 0.32, x0 + 0.38, ya, yb, 0.85, 0.945, pSt);
+      addBox(x0 - 0.39, x0 - 0.26, ya, yb, 0.38, 0.87, pSt);
+      addBox(x0 - 0.46, x0 - 0.30, ya - 0.01, yb + 0.01, 0.32, 0.40, sSt);
+    }
+    if (hide) return;
+    // 躯干 + 肩（+ 颈），上身后靠贴近靠背
+    addBox(x0 + 0.20, x0 + 0.36, yc - 0.155, yc + 0.155, 0.93, 1.22, cSt);
+    addBox(x0 + 0.19, x0 + 0.37, yc - 0.205, yc + 0.205, 1.13, 1.24, cSt);
+    if (det) addBox(x0 + 0.28, x0 + 0.36, yc - 0.06, yc + 0.06, 1.21, 1.27, skSt);
+    // 安全带（斜跨胸前）
+    if (det) push([[x0 + 0.195, yc - 0.15, 1.235], [x0 + 0.195, yc - 0.085, 1.235], [x0 + 0.195, yc + 0.085, 0.935], [x0 + 0.195, yc + 0.15, 0.935]],
+      { fill: hov ? 'rgba(251,191,36,0.55)' : 'rgba(16,22,32,0.82)', bias: 0.03 });
+    // 上臂
+    addBox(x0 + 0.20, x0 + 0.32, yc - 0.26, yc - 0.185, 0.97, 1.19, cSt);
+    addBox(x0 + 0.20, x0 + 0.32, yc + 0.185, yc + 0.26, 0.97, 1.19, cSt);
+    // 前臂（+ 手）：主驾伸向方向盘，其余放在腿上
+    if (seat === 'fl') {
+      addBox(1.78, 2.46, yc - 0.25, yc - 0.13, 0.99, 1.07, cSt);
+      addBox(1.78, 2.46, yc + 0.13, yc + 0.25, 0.99, 1.07, cSt);
+      if (det) {
+        addBox(1.70, 1.86, yc - 0.135, yc - 0.075, 1.02, 1.10, skSt);
+        addBox(1.70, 1.86, yc + 0.075, yc + 0.135, 1.02, 1.10, skSt);
+      }
+    } else {
+      addBox(x0 - 0.08, x0 + 0.20, yc - 0.25, yc - 0.165, 0.88, 0.97, cSt);
+      addBox(x0 - 0.08, x0 + 0.20, yc + 0.165, yc + 0.25, 0.88, 0.97, cSt);
+      if (det) {
+        addBox(x0 - 0.18, x0 - 0.08, yc - 0.24, yc - 0.17, 0.90, 0.965, skSt);
+        addBox(x0 - 0.18, x0 - 0.08, yc + 0.17, yc + 0.24, 0.90, 0.965, skSt);
+      }
+    }
+    // 头（简化：圆 + 发弧；细节：椭圆脸/后脑勺按朝向 + 五官 + 耳/鬓角/发丝）
+    const hc = [x0 + 0.33, yc, 1.345];
+    const rx = 0.098, ry = 0.113;
+    list.push({ d: cam.depth(hc[0], hc[1], hc[2]) + 0.08, raw() {
+      if (!cam.ok(hc[0], hc[1], hc[2])) return;
+      const q = cam.proj(hc[0], hc[1], hc[2]);
+      const sc = cam.persp ? cam.pxScale(hc[0], hc[1], hc[2]) : cam.s;
+      const R = (det ? ry : 0.105) * sc; if (R < 0.5) return;
+      const SX = det ? rx / ry : 1;
+      if (hov) {
+        const g = ctx.createRadialGradient(q[0], q[1], R * 0.4, q[0], q[1], R * 2.8);
+        g.addColorStop(0, 'rgba(251,191,36,0.34)'); g.addColorStop(1, 'rgba(251,191,36,0)');
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(q[0], q[1], R * 2.8, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.save(); ctx.translate(q[0], q[1]);
+      if (!det) {
+        ctx.fillStyle = hov ? '#f6d6ae' : rgbaA(info.skin, 0.96);
+        ctx.beginPath(); ctx.arc(0, 0, R, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = rgbaA(hov ? lighten(info.hair, 0.25) : info.hair, 0.96);
+        ctx.beginPath(); ctx.arc(0, 0, R, Math.PI * 1.03, Math.PI * 1.97); ctx.closePath(); ctx.fill();
+      } else {
+        const hairCol = rgbaA(hov ? lighten(info.hair, 0.25) : info.hair, 0.97);
+        const vx = cam.persp ? cam.eye[0] - hc[0] : cam.camDir[0];     // <0：相机在车前侧（能看到脸）
+        const showFace = vx < -0.12;
+        if (showFace) {
+          // 脸
+          ctx.fillStyle = hov ? '#f6d6ae' : rgbaA(info.skin, 0.97);
+          ctx.beginPath(); ctx.ellipse(0, 0, R * SX, R, 0, 0, Math.PI * 2); ctx.fill();
+          // 耳
+          ctx.fillStyle = rgbaA(info.skin, 0.9);
+          ctx.beginPath(); ctx.ellipse(-R * SX, R * 0.05, R * 0.16, R * 0.22, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.ellipse(R * SX, R * 0.05, R * 0.16, R * 0.22, 0, 0, Math.PI * 2); ctx.fill();
+          // 头发（顶部发盖 + 鬓角）
+          ctx.fillStyle = hairCol;
+          ctx.beginPath(); ctx.ellipse(0, -R * 0.02, R * SX * 1.04, R * 1.02, 0, Math.PI * 1.04, Math.PI * 1.96); ctx.closePath(); ctx.fill();
+          ctx.beginPath(); ctx.ellipse(-R * SX * 0.96, -R * 0.12, R * 0.12, R * 0.3, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.ellipse(R * SX * 0.96, -R * 0.12, R * 0.12, R * 0.3, 0, 0, Math.PI * 2); ctx.fill();
+          // 发丝高光
+          ctx.strokeStyle = 'rgba(255,255,255,0.16)'; ctx.lineWidth = Math.max(0.6, R * 0.07);
+          ctx.beginPath(); ctx.ellipse(0, -R * 0.02, R * SX * 0.72, R * 0.72, 0, Math.PI * 1.22, Math.PI * 1.55); ctx.stroke();
+          // 五官
+          if (R > 4) {
+            ctx.fillStyle = 'rgba(30,26,24,0.85)';
+            const ey = -R * 0.02, ex = R * SX * 0.38, er = Math.max(0.7, R * 0.075);
+            ctx.beginPath(); ctx.arc(-ex, ey, er, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(ex, ey, er, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = 'rgba(110,70,55,0.7)'; ctx.lineWidth = Math.max(0.6, R * 0.06);
+            ctx.beginPath(); ctx.arc(0, R * 0.34, R * 0.22, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+          }
+        } else {
+          // 后脑勺：整头发 + 高光 + 耳侧
+          ctx.fillStyle = rgbaA(info.skin, 0.9);
+          ctx.beginPath(); ctx.ellipse(-R * SX, R * 0.05, R * 0.15, R * 0.2, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.ellipse(R * SX, R * 0.05, R * 0.15, R * 0.2, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = hairCol;
+          ctx.beginPath(); ctx.ellipse(0, 0, R * SX * 1.0, R * 1.0, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = 'rgba(255,255,255,0.14)'; ctx.lineWidth = Math.max(0.6, R * 0.07);
+          ctx.beginPath(); ctx.ellipse(0, 0, R * SX * 0.7, R * 0.7, 0, Math.PI * 1.15, Math.PI * 1.6); ctx.stroke();
+        }
+      }
+      // 轮廓
+      ctx.strokeStyle = hov ? '#fbbf24' : 'rgba(15,22,32,0.55)';
+      ctx.lineWidth = hov ? Math.max(1.5, R * 0.16) : Math.max(0.8, R * 0.06);
+      ctx.beginPath(); ctx.ellipse(0, 0, R * SX, R, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+    }});
+  };
+  for (const [x0, xb, seats] of [[2.16, 2.50, ['fl', 'fr']], [3.00, 3.34, ['rl', 'rr']]]) {
+    for (const seat of seats) {
+      const yc = SEAT_INFO[seat].yc;
+      addBox(x0, x0 + 0.44, yc - 0.21, yc + 0.21, 0.78, 0.90, seatSt);
+      addBox(xb, xb + 0.10, yc - 0.22, yc + 0.22, 0.86, 1.38, seatSt);
+      addBox(xb + 0.05, xb + 0.15, yc - 0.14, yc + 0.14, 1.39, 1.50, seatSt);
+      addPerson(seat);
+    }
+  }
+  // 方向盘（驾驶位在左，y 负方向）：轮圈（+ 细节：转向柱罩/轮毂/辐条）
+  {
+    const wc = [1.78, -0.42, 1.06], wr = 0.135;
+    const ring = (r) => { const pts = []; for (let k = 0; k < 22; k++) { const th = k / 22 * Math.PI * 2; pts.push([wc[0], wc[1] + r * Math.cos(th), wc[2] + r * Math.sin(th)]); } return pts; };
+    if (det) addBox(1.70, 1.78, -0.475, -0.365, 1.02, 1.10, darkSt);
+    push(ring(wr), { stroke: 'rgba(6,10,16,0.85)', lw: det ? (fpSeat ? 8 : 5.4) : 2.6, fill: null, bias: 0.02 });
+    push(ring(wr), { stroke: '#93abc6', lw: det ? (fpSeat ? 5.2 : 3.2) : 1.8, fill: null, bias: 0.022 });
+    if (det) {
+      push(ring(0.048), { fill: 'rgba(34,46,62,0.96)', stroke: '#93abc6', lw: 1.4, bias: 0.024 });
+      for (const ang of [0, Math.PI, Math.PI / 2]) {
+        const q0 = [wc[0], wc[1] + 0.048 * Math.cos(ang), wc[2] + 0.048 * Math.sin(ang)];
+        const q1 = [wc[0], wc[1] + (wr - 0.012) * Math.cos(ang), wc[2] + (wr - 0.012) * Math.sin(ang)];
+        push([q0, q1], { stroke: '#8198b2', lw: fpSeat ? 4 : 2.4, fill: null, bias: 0.023 });
+      }
+    }
+  }
+
+  list.sort((a, b) => a.d - b.d);
+  for (const it of list) { if (it.raw) it.raw(); else drawFace(ctx, cam, it.pts, it.style); }
+}
+
+/* ---------------- 压力分布标签 + 车窗状态标签（三维锚点，径向排布，统一避让） ---------------- */
+/* 左上角主注解排版参数（drawAnnotations 与 drawPressureAndTags 的避让区共用） */
+function noteLayout(rect, kf) {
+  const fs = Math.max(10, 11.5 * kf), lh = fs * 1.5;
+  return { fs, lh, maxW: Math.min(rect.w * 0.56, 470 * kf + 50), y0: rect.y + (compare ? 66 : 38), padX: 9 };
+}
+function drawPressureAndTags(ctx, cam, m, rect) {
+  const P = m.phys, q = P.q;
+  const kf = camKf(cam);
+  const fsP = Math.max(9, 10.5 * Math.min(1, kf + 0.1));
+  const fsW = Math.max(8.5, 10.0 * Math.min(1, kf + 0.08));
+  const c0 = cam.proj(2.3, 0, 0.95);
+  const cW = cam.proj(2.3, 0, 1.15);
+  const items = [];
+  const radial = (p, c, dist, fb) => {
+    let dx = p[0] - c[0], dy = p[1] - c[1];
+    const l = Math.hypot(dx, dy);
+    if (l < 12 * kf) { dx = fb[0]; dy = fb[1]; } else { dx /= l; dy /= l; }
+    return [p[0] + dx * dist * kf, p[1] + dy * dist * kf, dx, dy];
+  };
+  // —— 压力分布标签（prio 1）
+  const pAdd = (anchor, dist, fb, text, tone, fs) => {
+    if (!cam.ok(anchor[0], anchor[1], anchor[2])) return;
+    const p = cam.proj(anchor[0], anchor[1], anchor[2]);
+    const r = radial(p, c0, dist, fb);
+    items.push({ p, text, tone, fs, dx: r[2], dy: r[3], prio: 1, cx: r[0], cy: r[1], marker: false });
+  };
+  pAdd([0.08, 0, 0.64], 40, [-1, -0.3], `+1.00q（+${f0(q)} Pa）`, 'pos', fsP);
+  pAdd([0.66, 0, 0.94], 36, [-0.3, -1], `+0.42q（+${f0(0.42 * q)} Pa）`, 'pos', fsP);
+  pAdd([2.7, 0, 1.585], 38, [0, -1], `−0.30q（−${f0(0.30 * q)} Pa）`, 'neg', fsP);
+  pAdd([3.88, 0, 1.30], 40, [0.5, -1], `−0.50q（−${f0(0.50 * q)} Pa）`, 'neg', fsP);
+  if (P.pin != null) {
+    pAdd([2.46, 0, 0.62], 30, [0, 1], `车内 ${P.pin >= 0 ? '+' : '−'}${f2(Math.abs(P.pin))}q（${sgnStr(P.pin * q, 0)} Pa）`, P.pin >= 0 ? 'pos' : 'neg', fsP - 0.5);
+  }
+  // —— 车窗 / 天窗状态标签（prio 0：避让时优先移动）
+  for (const k of ALLW) {
+    const w = P.win[k];
+    const text = `${WSHORT[k]} ${f0(w.openFrac * 100)}%·${ST_NAME[w.status]}`;
+    const ap = w.isRoof ? [w.xc, 0, w.z + 0.05] : [(w.x0 + w.x1) / 2, w.side * 0.90, w.zc];
+    if (!cam.ok(ap[0], ap[1], ap[2])) continue;
+    const p = cam.proj(ap[0], ap[1], ap[2]);
+    const r = radial(p, cW, 40, w.isRoof ? [0, -1] : [w.side, 0]);
+    items.push({ p, text, tone: w.status, fs: fsW, dx: r[2], dy: r[3], prio: 0, cx: r[0], cy: r[1], marker: true });
+  }
+  ctx.save();
+  for (const it of items) {
+    ctx.font = `600 ${it.fs}px ${FONT_UI}`;
+    it.tw = ctx.measureText(it.text).width + 12;
+    it.th = it.fs + 8;
+  }
+  ctx.restore();
+  // 左上角主注解区域（避让，避免标签被注解遮挡）
+  let avoid = null;
+  {
+    const nl = noteLayout(rect, kf);
+    let ay = nl.y0;
+    ctx.save(); ctx.font = `500 ${nl.fs}px ${FONT_UI}`;
+    for (const note of P.notesMain) ay += wrapText(ctx, note, nl.maxW - nl.padX * 2).length * nl.lh + 16;
+    ctx.restore();
+    avoid = { x0: rect.x + 12, x1: rect.x + 12 + nl.maxW, y0: rect.y + 26, y1: ay };
+  }
+  const avoidPush = it => {
+    const l = it.cx - it.tw / 2, r = it.cx + it.tw / 2, t = it.cy - it.th / 2, b = it.cy + it.th / 2;
+    if (r > avoid.x0 - 4 && l < avoid.x1 + 4 && b > avoid.y0 && t < avoid.y1 + 4) {
+      const down = avoid.y1 + 6 + it.th / 2 - t;
+      const right = avoid.x1 + 6 + it.tw / 2 - l;
+      if (it.cy + down <= rect.y + rect.h - 60 - it.th / 2) it.cy += down;
+      else it.cx += right;
+      return true;
+    }
+    return false;
+  };
+  for (const it of items) avoidPush(it);
+  // 碰撞分离：低优先级标签被推开
+  for (let iter = 0; iter < 16; iter++) {
+    let moved = false;
+    for (let i = 0; i < items.length; i++) {
+      for (let j = i + 1; j < items.length; j++) {
+        const A = items[i], B = items[j];
+        const ox = (A.tw / 2 + B.tw / 2 + 4) - Math.abs(A.cx - B.cx);
+        const oy = (A.th / 2 + B.th / 2 + 3) - Math.abs(A.cy - B.cy);
+        if (ox <= 0 || oy <= 0) continue;
+        let vic, oth;
+        if (A.prio < B.prio || (A.prio === B.prio && j > i)) { vic = A; oth = B; } else { vic = B; oth = A; }
+        let ux = vic.cx - oth.cx, uy = vic.cy - oth.cy;
+        let ul = Math.hypot(ux, uy);
+        if (ul < 0.01) { ux = vic.dx; uy = vic.dy; ul = 1; }
+        ux /= ul; uy /= ul;
+        const need = Math.min(ox, oy) + 1.2;
+        vic.cx += ux * need; vic.cy += uy * need;
+        moved = true;
+      }
+    }
+    for (const it of items) if (avoidPush(it)) moved = true;
+    if (!moved) break;
+  }
+  const topMin = rect.y + (compare ? 34 : 28);
+  const botMax = rect.y + rect.h - (fpSeat ? 78 : 46);
+  for (const it of items) {
+    const px = clamp(it.cx, rect.x + it.tw / 2 + 6, rect.x + rect.w - it.tw / 2 - 6);
+    const py = clamp(it.cy, topMin + it.th / 2, botMax - it.th / 2);
+    const box = drawPill(ctx, px, py, it.text, it.tone, 'center', it.fs);
+    // 引线（锚点 → 标签边缘）
+    const ax = clamp(it.p[0], box.x, box.x + box.w), ay = clamp(it.p[1], box.y, box.y + box.h);
+    const far = Math.hypot(it.p[0] - ax, it.p[1] - ay) > (it.marker ? 4 : 14 * kf);
+    if (far) {
+      const col = TONE_RGB[it.tone] || TONE_RGB.gray;
+      ctx.save();
+      ctx.strokeStyle = rgba(col, it.marker ? 0.4 : 0.28); ctx.lineWidth = 1;
+      if (it.marker) ctx.setLineDash([3, 3]);
+      ctx.beginPath(); ctx.moveTo(it.p[0], it.p[1]); ctx.lineTo(ax, ay); ctx.stroke();
+      if (it.marker) {
+        ctx.setLineDash([]);
+        ctx.fillStyle = rgba(col, 0.9);
+        ctx.beginPath(); ctx.arc(it.p[0], it.p[1], Math.max(2, 2.8 * kf), 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+    } else if (it.marker) {
+      const col = TONE_RGB[it.tone] || TONE_RGB.gray;
+      ctx.save(); ctx.fillStyle = rgba(col, 0.9);
+      ctx.beginPath(); ctx.arc(it.p[0], it.p[1], Math.max(2, 2.8 * kf), 0, Math.PI * 2); ctx.fill(); ctx.restore();
+    }
+  }
+}
+
+/* ---------------- 正压 / 负压 云雾图（暖色=正压、冷色=负压，颜色越浓越强） ---------------- */
+const PCLOUD_PUFFS = (() => {
+  let seed = 1234567;
+  const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+  const list = [];
+  const add = (cp, n, gen, size, nx, ny, nz) => {
+    const side = Math.ceil(Math.sqrt(n));
+    for (let i = 0; i < n; i++) {
+      const u = ((i % side) + rnd()) / side, v = (Math.floor(i / side) + rnd()) / side;
+      const p = gen(Math.min(0.98, u), Math.min(0.98, v));
+      list.push({
+        cp, x: p[0], y: p[1], z: p[2], size: size * (0.8 + 0.45 * rnd()),
+        nx, ny, nz, ph: rnd() * 6.283, sp: 0.55 + 0.6 * rnd()
+      });
+    }
+  };
+  // 前脸驻点 +1.00
+  add(1.00, 20, (u, v) => [0.04, -0.74 + 1.48 * u, 0.40 + 0.44 * v], 0.23, 1, 0, 0);
+  // 机盖 +0.42
+  add(0.42, 24, (u, v) => { const x = 0.12 + 1.02 * u; return [x, -0.78 + 1.56 * v, 0.80 + 0.20 * (x / 1.18) + 0.05]; }, 0.25, 0, 0, 1);
+  // 前风挡外侧 +0.15
+  add(0.15, 10, (u, v) => [1.24 + 0.68 * u, -0.76 + 1.52 * v, 1.05 + 0.50 * u + 0.05], 0.21, 0, 0, 1);
+  // 车顶 −0.30
+  add(-0.30, 26, (u, v) => [2.04 + 1.32 * u, -0.70 + 1.40 * v, 1.62], 0.26, 0, 0, 1);
+  // 后风挡 −0.48
+  add(-0.48, 24, (u, v) => [3.44 + 0.62 * u, -0.72 + 1.44 * v, 1.57 - 0.45 * u + 0.05], 0.24, 0.6, 0, 0.5);
+  // 行李厢盖 −0.36
+  add(-0.36, 14, (u, v) => [4.10 + 0.36 * u, -0.78 + 1.56 * v, 1.11], 0.22, 0, 0, 1);
+  // 车尾 −0.50
+  add(-0.50, 20, (u, v) => [4.55, -0.76 + 1.52 * u, 0.40 + 0.60 * v], 0.24, 1, 0, 0);
+  // 左右前侧窗 +0.30 / 后侧窗 −0.40
+  for (const sd of [-1, 1]) {
+    add(0.30, 9, (u, v) => [1.86 + 0.70 * u, sd * 0.96, 1.05 + 0.42 * v], 0.19, 0, sd, 0);
+    add(-0.40, 9, (u, v) => [2.76 + 0.70 * u, sd * 0.96, 1.05 + 0.40 * v], 0.19, 0, sd, 0);
+  }
+  return list;
+})();
+const PCLOUD_CABIN = (() => {
+  let seed = 7654321;
+  const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+  const list = [];
+  for (let i = 0; i < 44; i++) {
+    list.push({
+      x: 1.58 + rnd() * 2.10, y: -0.70 + rnd() * 1.40, z: 0.60 + rnd() * 0.68,
+      size: 0.20 + rnd() * 0.14, ph: rnd() * 6.283, sp: 0.5 + rnd() * 0.5
+    });
+  }
+  return list;
+})();
+const CLOUD_SPRITES = {};
+function cloudSprite(rgb) {
+  const key = rgb.join(',');
+  if (CLOUD_SPRITES[key]) return CLOUD_SPRITES[key];
+  const S = 96, cv = document.createElement('canvas'); cv.width = cv.height = S;
+  const c = cv.getContext('2d');
+  const blobs = [[0.50, 0.52, 0.44, 0.50], [0.33, 0.45, 0.30, 0.50], [0.67, 0.43, 0.30, 0.48], [0.52, 0.34, 0.27, 0.46], [0.44, 0.65, 0.27, 0.38], [0.65, 0.63, 0.23, 0.34]];
+  for (const [bx, by, br, ba] of blobs) {
+    const g = c.createRadialGradient(bx * S, by * S, 0, bx * S, by * S, br * S);
+    g.addColorStop(0, `rgba(${rgb[0]},${rgb[1]},${rgb[2]},${ba})`);
+    g.addColorStop(0.55, `rgba(${rgb[0]},${rgb[1]},${rgb[2]},${ba * 0.5})`);
+    g.addColorStop(1, `rgba(${rgb[0]},${rgb[1]},${rgb[2]},0)`);
+    c.fillStyle = g; c.fillRect(0, 0, S, S);
+  }
+  CLOUD_SPRITES[key] = cv; return cv;
+}
+
+function drawPressureCloud(ctx, cam, m, rect) {
+  const P = m.phys;
+  const qRef = 0.5 * RHO * Math.pow(100 / 3.6, 2);
+  const qRatio = clamp(P.q / qRef, 0, 1.25);
+  if (qRatio < 0.015) return;             // 静止时无压差，不显示云团
+  const t = simT;
+  const draws = [];
+  const pushPuff = (px, py, pz, size, cp, ph, sp, aMul = 1, whiteMix = 0.32) => {
+    if (!cam.ok(px, py, pz) || !fpPointVisible(cam, px, py, pz)) return;
+    const q = cam.proj(px, py, pz);
+    const Rraw = size * (0.82 + 0.22 * Math.sin(t * 0.9 * sp + ph)) * (cam.persp ? cam.pxScale(px, py, pz) : cam.s);
+    const R = cam.persp ? Math.min(Rraw, cam.rect.h * 0.26) : Rraw;   // 近处云团限幅，避免单个云雾糊满全屏
+    if (R < 2.5 || q[0] < rect.x - R || q[0] > rect.x + rect.w + R || q[1] < rect.y - R || q[1] > rect.y + rect.h + R) return;
+    const mag = clamp(Math.abs(cp) * (0.4 + 0.6 * Math.min(1, qRatio)), 0, 1);
+    if (mag < 0.03) return;
+    let base = pressureRgb(cp);
+    base = mixRgb(base, [255, 255, 255], whiteMix * (1 - mag));   // 弱压 → 浅淡，强压 → 浓艳
+    const qcol = base.map(v => Math.round(v / 20) * 20);
+    const alpha = 0.40 * (0.35 + 0.65 * mag) * (0.85 + 0.15 * Math.sin(t * 1.1 * sp + ph * 1.7)) * aMul;
+    draws.push({ d: cam.depth(px, py, pz), x: q[0], y: q[1], r: R, sprite: cloudSprite(qcol), alpha });
+  };
+  // 车身外表面压力云团（缓慢翻滚、沿法向呼吸）；第一视角抽稀并压淡，突出车内
+  for (let ei = 0; ei < PCLOUD_PUFFS.length; ei++) {
+    if (cam.persp && ei % 3 !== 0) continue;
+    const p = PCLOUD_PUFFS[ei];
+    const w = Math.sin(t * 0.7 * p.sp + p.ph);
+    const w2 = Math.cos(t * 0.9 * p.sp + p.ph * 1.3);
+    pushPuff(p.x + w * 0.035 + p.nx * (0.035 + 0.03 * w2),
+             p.y + w2 * 0.035 + p.ny * (0.035 + 0.03 * w),
+             p.z + w * 0.025 + p.nz * (0.035 + 0.03 * w2),
+             p.size, p.cp, p.ph, p.sp, cam.persp ? 0.5 : 1);
+  }
+  // 车内压力云雾（按车内压 pin 动态定标）；第一视角加密增强
+  if (P.pin != null && Math.abs(P.pin) > 0.015) {
+    const cpScale = cam.persp ? 11 : 4.5, cabMul = cam.persp ? 1.35 : 1.25;
+    const wMix = cam.persp ? 0.12 : 0.26;
+    for (const p of PCLOUD_CABIN) {
+      if (!inCabinRaw(p.x, p.y, p.z)) continue;   // 云雾只在乘员舱空气域内显示（不进入仪表台/货舱）
+      const w = Math.sin(t * 0.6 + p.ph), w2 = Math.cos(t * 0.8 + p.ph * 1.4);
+      pushPuff(p.x + w * 0.10, p.y + w2 * 0.08, p.z + w * 0.04, p.size, P.pin * cpScale, p.ph, p.sp, cabMul, wMix);
+    }
+  }
+  draws.sort((a, b) => a.d - b.d);
+  ctx.save();
+  for (const it of draws) {
+    ctx.globalAlpha = it.alpha;
+    ctx.drawImage(it.sprite, it.x - it.r, it.y - it.r, it.r * 2, it.r * 2);
+  }
+  ctx.restore();
+}
+
+/* ---------------- 气流线条配色（在速度色标基础上提亮，低速也清晰可读） ---------------- */
+function flowCol(mag, kind) {
+  let c = speedRgb(mag);
+  c = mixRgb(c, [255, 255, 255], 0.06 + 0.14 * Math.min(1, mag / 32));
+  c = mixRgb(c, [110, 195, 245], 0.16 * (1 - Math.min(1, mag / 10)));
+  if (kind === 'osc') c = mixRgb(c, [251, 191, 36], 0.5);
+  return c;
+}
+
+/* ---------------- 风靴压力脉冲环 ---------------- */
+function drawBuffetRings(ctx, cam, m) {
+  const P = m.phys;
+  if (P.buffetAmt <= 0.25 || !P.buffetSide) return;
+  let wins;
+  if (P.buffetSide === 'rear') wins = ['rl', 'rr'].filter(k => P.win[k].open);
+  else if (P.buffetSide === 'roof') wins = P.win.sr.open ? ['sr'] : [];
+  else wins = P.oscW.length ? P.oscW : P.inW;
+  if (!wins.length) return;
+  const kf = Math.max(0.55, camKf(cam));
+  const amp = P.buffetAmt;
+  const ph = (m.vt * BUFFET_HZ) % 1;
+  ctx.save();
+  for (const k of wins) {
+    const w = P.win[k];
+    const ax = w.xc, ay = w.isRoof ? 0 : w.side * 0.86, az = w.zc;
+    if (!cam.ok(ax, ay, az) || !fpPointVisible(cam, ax, ay, az)) continue;
+    const c = cam.proj(ax, ay, az);
+    for (let i = 0; i < 2; i++) {
+      const p = (ph + i * 0.5) % 1;
+      const r = (14 + 48 * p) * kf;
+      ctx.strokeStyle = `rgba(6,10,16,${(1 - p) * 0.42 * amp})`;
+      ctx.lineWidth = (4.4 - i * 0.6) * kf;
+      ctx.beginPath(); ctx.arc(c[0], c[1], r, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = `rgba(253,203,84,${(1 - p) * 0.9 * amp})`;
+      ctx.lineWidth = (2.6 - i * 0.5) * kf;
+      ctx.beginPath(); ctx.arc(c[0], c[1], r, 0, Math.PI * 2); ctx.stroke();
+    }
+    const pr = (0.5 + 0.5 * Math.sin(2 * Math.PI * ph)) * 3.2 * kf;
+    ctx.fillStyle = 'rgba(8,12,18,0.55)';
+    ctx.beginPath(); ctx.arc(c[0], c[1], 3.2 * kf + pr, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = `rgba(253,206,92,${0.95 * amp})`;
+    ctx.beginPath(); ctx.arc(c[0], c[1], 2.1 * kf + pr, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.restore();
+}
+
+/* ---------------- 流线层 ---------------- */
+function drawThermalHint(ctx, cam) {
+  if (cam.persp) return;
+  const kf = Math.max(0.55, camKf(cam)), c = cam.proj(2.45, 0, 0.85);
+  ctx.save();
+  ctx.strokeStyle = 'rgba(139,152,168,0.7)'; ctx.lineWidth = 1.4; ctx.lineCap = 'round';
+  for (const off of [-72, 0, 72]) {
+    const bx = c[0] + off * kf, by = c[1] + 14 * kf;
+    ctx.beginPath();
+    for (let i = 0; i <= 18; i++) {
+      const yy = by - i * 2.3 * kf, xx = bx + Math.sin(i * 0.7 + off * 0.1) * 4 * kf;
+      i ? ctx.lineTo(xx, yy) : ctx.moveTo(xx, yy);
+    }
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(bx - 4 * kf, by - 36 * kf); ctx.lineTo(bx, by - 43 * kf); ctx.lineTo(bx + 4 * kf, by - 36 * kf);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawStreamlines(ctx, cam, m) {
+  const P = m.phys, vt = m.vt;
+  if (P.vms < 0.5) { drawThermalHint(ctx, cam); return; }
+  drawBuffetRings(ctx, cam, m);
+  const kf = Math.max(0.5, camKf(cam));
+  ctx.save();
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  for (const path of m.streams) {
+    const pts = path.pts, n = pts.length;
+    // 第一视角：车外环境流线只保留最贴近侧窗的一对并弱化，舱内密集流线全强度；
+    // 环绕视角：舱内补充流线降权，避免遮挡车身结构
+    let aMul = 1, lwMul = 1;
+    if (cam.persp) {
+      if (path.kind === 'amb') {
+        if (!path.fpKeep) continue;
+        aMul = 0.5; lwMul = 0.85;
+      } else {
+        aMul = 1.08;
+      }
+    } else if (path.kind === 'int') {
+      aMul = 0.52; lwMul = 0.8;
+    }
+    const oscA = path.kind === 'osc' ? 0.22 + 0.78 * Math.max(0, Math.sin(2 * Math.PI * BUFFET_HZ * vt)) : 1;
+    const CH = 6;
+    // —— 基础线：深色底描边 + 泛光 + 亮芯，三层叠加
+    for (let i = 0; i < n - 1; i += CH) {
+      const j = Math.min(n - 1, i + CH);
+      const mag = pts[(i + j) >> 1][3];
+      const col = flowCol(mag, path.kind);
+      const pth = new Path2D();
+      let pen = false, seg = 0;
+      for (let k = i; k <= j; k++) {
+        if (!cam.ok(pts[k][0], pts[k][1], pts[k][2]) || !fpPointVisible(cam, pts[k][0], pts[k][1], pts[k][2])) { pen = false; continue; }
+        const q = cam.proj(pts[k][0], pts[k][1], pts[k][2]);
+        if (pen) { pth.lineTo(q[0], q[1]); seg++; } else { pth.moveTo(q[0], q[1]); pen = true; }
+      }
+      if (!seg) continue;
+      const lw = (1.45 + 2.5 * Math.sqrt(Math.min(mag, 45) / 45)) * Math.max(0.72, kf + 0.30) * lwMul;
+      // 深色底描边（把线条从深色车身/玻璃上隔开）
+      ctx.strokeStyle = `rgba(4,8,14,${0.55 * oscA * aMul})`;
+      ctx.lineWidth = lw + 2.6;
+      ctx.stroke(pth);
+      // 泛光
+      ctx.strokeStyle = rgba(col, (0.14 + 0.14 * Math.min(1, mag / 18)) * oscA * aMul);
+      ctx.lineWidth = lw * 2.3;
+      ctx.stroke(pth);
+      // 亮芯
+      ctx.strokeStyle = rgba(col, (0.55 + 0.36 * Math.min(1, mag / 16)) * oscA * aMul);
+      ctx.lineWidth = lw;
+      ctx.stroke(pth);
+    }
+    // —— 运动亮段（彗星头）+ 箭头
+    const cyc = path.cycle, total = path.arrive[n - 1];
+    const nDash = path.arc[n - 1] > 5 ? 3 : 2;
+    for (let d = 0; d < nDash; d++) {
+      const tau = (vt + d * cyc / nDash) % cyc;
+      if (tau > total) continue;
+      let hi = 1; while (hi < n && path.arrive[hi] < tau) hi++;
+      if (hi >= n) continue;
+      const a = hi - 1, b = hi;
+      const tt = (tau - path.arrive[a]) / Math.max(1e-6, path.arrive[b] - path.arrive[a]);
+      const hx = lerp(pts[a][0], pts[b][0], tt), hy = lerp(pts[a][1], pts[b][1], tt), hz = lerp(pts[a][2], pts[b][2], tt);
+      const magH = lerp(pts[a][3], pts[b][3], tt);
+      const arcTau = lerp(path.arc[a], path.arc[b], tt);
+      const targetS = Math.max(0, arcTau - 0.42);
+      let lo = 0; while (lo < n - 1 && path.arc[lo + 1] < targetS) lo++;
+      const segs = [[hx, hy, hz]];
+      for (let k = b - 1; k >= lo; k--) {
+        if (path.arc[k] >= targetS) segs.push([pts[k][0], pts[k][1], pts[k][2]]);
+        else {
+          const f2 = (targetS - path.arc[k]) / Math.max(1e-6, path.arc[k + 1] - path.arc[k]);
+          segs.push([
+            lerp(pts[k][0], pts[k + 1][0], f2), lerp(pts[k][1], pts[k + 1][1], f2), lerp(pts[k][2], pts[k + 1][2], f2)
+          ]);
+          break;
+        }
+      }
+      if (segs.length < 2) continue;
+      if (cam.persp && (segs.some(p => !cam.ok(p[0], p[1], p[2]) || !fpPointVisible(cam, p[0], p[1], p[2])) || !cam.ok(hx, hy, hz) || !fpPointVisible(cam, hx, hy, hz))) continue;
+      const col = mixRgb(flowCol(magH, path.kind), [255, 255, 255], 0.62);
+      const lwH = (2.3 + 2.3 * Math.sqrt(Math.min(magH, 45) / 45)) * Math.max(0.75, kf + 0.30) * lwMul;
+      ctx.beginPath();
+      segs.forEach((p, i) => { const q = cam.proj(p[0], p[1], p[2]); i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]); });
+      // 底描边 + 亮芯
+      ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+      ctx.strokeStyle = `rgba(4,8,14,${0.62 * oscA * aMul})`; ctx.lineWidth = lwH + 3;
+      ctx.stroke();
+      ctx.strokeStyle = rgba(col, 0.97 * oscA * aMul); ctx.lineWidth = lwH;
+      ctx.stroke();
+      const qh = cam.proj(segs[0][0], segs[0][1], segs[0][2]);
+      const qt = cam.proj(segs[1][0], segs[1][1], segs[1][2]);
+      let ddx = qh[0] - qt[0], ddy = qh[1] - qt[1]; const dl = Math.hypot(ddx, ddy);
+      if (dl > 0.4) {
+        ddx /= dl; ddy /= dl;
+        const hs = Math.max(6, 8.6 * (kf + 0.28));
+        const tx = qh[0] + ddx * hs * 0.4, ty = qh[1] + ddy * hs * 0.4;
+        const bx2 = tx - ddx * hs, by2 = ty - ddy * hs;
+        ctx.beginPath();
+        ctx.moveTo(tx, ty);
+        ctx.lineTo(bx2 - ddy * hs * 0.55, by2 + ddx * hs * 0.55);
+        ctx.lineTo(bx2 + ddy * hs * 0.55, by2 - ddx * hs * 0.55);
+        ctx.closePath();
+        ctx.fillStyle = rgba(col, 0.97 * oscA * aMul); ctx.fill();
+        ctx.strokeStyle = `rgba(4,8,14,${0.7 * oscA * aMul})`; ctx.lineWidth = 1.2; ctx.stroke();
+      }
+    }
+  }
+  ctx.restore();
+}
+
+/* ---------------- 粒子层 ---------------- */
+function drawParticles(ctx, cam, m) {
+  const bright = 0.66 + 0.34 * Math.min(1, gain / 2);
+  const rIn = 1.7 * (0.78 + 0.34 * Math.min(1.5, gain));
+  const rOut = 1.95 * (0.78 + 0.34 * Math.min(1.5, gain));
+  ctx.save();
+  ctx.lineCap = 'round';
+  for (const p of m.pool) {
+    if (!p.active) continue;
+    if (!cam.ok(p.x, p.y, p.z) || !fpPointVisible(cam, p.x, p.y, p.z)) continue;
+    const pk = cam.persp ? clamp(1.4 / Math.max(0.35, cam.viewZ(p.x, p.y, p.z)), 0.3, 2.2) : 1;
+    const trailOk = cam.ok(p.px, p.py, p.pz) && fpPointVisible(cam, p.px, p.py, p.pz);
+    const q = cam.proj(p.x, p.y, p.z);
+    const qp = trailOk ? cam.proj(p.px, p.py, p.pz) : q;
+    const tl = Math.hypot(q[0] - qp[0], q[1] - qp[1]);
+    if (p.type === 'in') {
+      if (trailOk && tl > 0.6 && tl < 30 * pk) {
+        ctx.strokeStyle = `rgba(244,228,201,${0.34 * bright})`; ctx.lineWidth = 1.3;
+        ctx.beginPath(); ctx.moveTo(qp[0], qp[1]); ctx.lineTo(q[0], q[1]); ctx.stroke();
+      }
+      ctx.fillStyle = `rgba(236,218,190,${0.9 * bright})`;
+      ctx.beginPath(); ctx.arc(q[0], q[1], rIn * pk, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = `rgba(255,248,235,${0.5 * bright})`;
+      ctx.beginPath(); ctx.arc(q[0], q[1], Math.max(0.7, rIn * pk * 0.42), 0, Math.PI * 2); ctx.fill();
+    } else {
+      const a = p.kind === 'amb' ? 0.55 : 0.98;
+      if (trailOk && tl > 0.6 && tl < 30 * pk) {
+        ctx.strokeStyle = `rgba(183,160,252,${0.46 * bright})`; ctx.lineWidth = 1.3;
+        ctx.beginPath(); ctx.moveTo(qp[0], qp[1]); ctx.lineTo(q[0], q[1]); ctx.stroke();
+      }
+      ctx.fillStyle = `rgba(167,139,250,${0.24 * bright})`;
+      ctx.beginPath(); ctx.arc(q[0], q[1], rOut * pk + 1.9 * Math.max(0.6, pk), 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = `rgba(196,176,255,${a * bright})`;
+      ctx.beginPath(); ctx.arc(q[0], q[1], rOut * pk, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+  ctx.restore();
+}
+
+/* ---------------- 原理注解层 ---------------- */
+function wrapText(ctx, text, maxW) {
+  const lines = []; let cur = '';
+  for (const ch of text) {
+    if (cur && ctx.measureText(cur + ch).width > maxW) { lines.push(cur); cur = ch === ' ' ? '' : ch; }
+    else cur += ch;
+  }
+  if (cur) lines.push(cur);
+  return lines;
+}
+
+function drawAnnotations(ctx, cam, m, rect) {
+  const P = m.phys;
+  const kf = cam.persp ? Math.max(0.72, Math.min(1, camKf(cam))) : Math.max(0.62, Math.min(1, cam.s / 165));
+  const topLike = cam.elDeg > 50;
+  // 主注解（左上）
+  ctx.save();
+  const nl = noteLayout(rect, kf), fs = nl.fs, maxW = nl.maxW, padX = nl.padX, lh = nl.lh;
+  ctx.font = `500 ${fs}px ${FONT_UI}`;
+  let y = nl.y0;
+  for (const note of P.notesMain) {
+    const lines = wrapText(ctx, note, maxW - padX * 2);
+    const bh = lines.length * lh + 10;
+    const bx = rect.x + 12;
+    ctx.fillStyle = 'rgba(10,15,22,0.82)';
+    rrPath(ctx, bx, y, maxW, bh, 7); ctx.fill();
+    ctx.strokeStyle = 'rgba(56,189,248,0.24)'; ctx.lineWidth = 1; ctx.stroke();
+    ctx.fillStyle = 'rgba(56,189,248,0.8)'; ctx.fillRect(bx, y + 6, 2.5, bh - 12);
+    ctx.fillStyle = '#dbe6f1'; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+    lines.forEach((ln, i) => ctx.fillText(ln, bx + padX + 4, y + 6 + i * lh));
+    y += bh + 6;
+  }
+  ctx.restore();
+  // 锚点标签
+  const fs2 = Math.max(9.5, 11 * Math.min(1, kf + 0.12));
+  for (const tag of P.tags) {
+    if (!cam.ok(tag.anchor[0], tag.anchor[1], tag.anchor[2])) continue;
+    const anchor = cam.proj(tag.anchor[0], tag.anchor[1], tag.anchor[2]);
+    let dx, dy;
+    if (tag.kind === 'buffet') { dx = 0; dy = -64; }
+    else if (tag.kind === 'buffetR') { dx = topLike ? -8 : -18; dy = topLike ? 58 : -56; }
+    else if (tag.kind === 'dust') { dx = topLike ? -8 : 46; dy = topLike ? (tag.anchor[1] > 0 ? -36 : 36) : -58; }
+    else if (tag.kind === 'supply') { dx = topLike ? 12 : 42; dy = topLike ? 60 : -76; }
+    else if (tag.kind === 'low') { dx = 0; dy = -60; }
+    else { dx = -6; dy = -70; }
+    dx *= kf; dy *= kf;
+    ctx.save(); ctx.font = `600 ${fs2}px ${FONT_UI}`;
+    const tw = ctx.measureText(tag.text).width + 12, th = fs2 + 8;
+    ctx.restore();
+    let px = clamp(anchor[0] + dx, rect.x + tw / 2 + 8, rect.x + rect.w - tw / 2 - 8);
+    let py = clamp(anchor[1] + dy, rect.y + 34 + th / 2, rect.y + rect.h - 70 - th / 2);
+    if (px - tw / 2 < rect.x + 12 + maxW && py - th / 2 < y + 4) py = y + 10 + th / 2;
+    const box = drawPill(ctx, px, py, tag.text, tag.tone, 'center', fs2);
+    const bx = clamp(anchor[0], box.x, box.x + box.w), by = clamp(anchor[1], box.y, box.y + box.h);
+    if (Math.hypot(anchor[0] - bx, anchor[1] - by) > 4) {
+      const col = TONE_RGB[tag.tone] || TONE_RGB.gray;
+      ctx.save();
+      ctx.strokeStyle = rgba(col, 0.55); ctx.lineWidth = 1; ctx.setLineDash([3, 3]);
+      ctx.beginPath(); ctx.moveTo(anchor[0], anchor[1]); ctx.lineTo(bx, by); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = rgba(col, 0.95);
+      ctx.beginPath(); ctx.arc(anchor[0], anchor[1], Math.max(2.2, 3 * kf), 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+  }
+}
+
+/* ---------------- 人体悬停高亮提示 ---------------- */
+function drawHoverHint(ctx, cam, m, rect) {
+  if (!hoverSeat || hoverSeat === fpSeat || !SEAT_INFO[hoverSeat]) return;
+  const info = SEAT_INFO[hoverSeat];
+  const tc = [info.x0 + 0.29, info.yc, 1.05];
+  if (!cam.ok(tc[0], tc[1], tc[2])) return;
+  const c = cam.proj(tc[0], tc[1], tc[2]);
+  const sc = cam.persp ? cam.pxScale(tc[0], tc[1], tc[2]) : cam.s;
+  const kf = camKf(cam);
+  const rr = Math.max(18, 0.42 * sc);
+  ctx.save();
+  ctx.strokeStyle = 'rgba(251,191,36,0.78)'; ctx.lineWidth = 1.7; ctx.setLineDash([5, 4]);
+  ctx.beginPath(); ctx.arc(c[0], c[1], rr, 0, Math.PI * 2); ctx.stroke();
+  ctx.restore();
+  const hc = cam.proj(info.x0 + 0.33, info.yc, 1.50);
+  const fs = Math.max(9.5, 11 * Math.min(1, kf + 0.1));
+  const text = (fpSeat ? '点击切换至 ' : '点击进入第一视角 · ') + info.label;
+  ctx.save(); ctx.font = `600 ${fs}px ${FONT_UI}`;
+  const tw = ctx.measureText(text).width + 12, th = fs + 8; ctx.restore();
+  const px = clamp(hc[0], rect.x + tw / 2 + 8, rect.x + rect.w - tw / 2 - 8);
+  const py = clamp(hc[1] - (cam.persp ? 46 : 22 * kf), rect.y + 32 + th / 2, rect.y + rect.h - 84);
+  drawPill(ctx, px, py, text, 'warn', 'center', fs);
+}
+
+/* ---------------- 第一人称实时数据 HUD ---------------- */
+function drawFpHud(ctx, cam, m, rect) {
+  if (!fpSeat) return;
+  const P = m.phys;
+  const short = rect.w < 560;
+  const openStr = ALLW.filter(k => P.win[k].openFrac > 0.02).map(k => `${WSHORT[k]}${f0(P.win[k].openFrac * 100)}%`).join(' ') || '全关';
+  const txt = short
+    ? `第一人称 · ${SEAT_INFO[fpSeat].label} · v ${m.state.v} · 换气 ${f1(P.ach)} · 噪声 ${f1(P.noise)} dB · 吹拂 ${P.draftLevel} · 开窗 ${openStr}`
+    : `第一人称实况 · ${SEAT_INFO[fpSeat].label} · 车速 ${m.state.v} km/h · 换气 ${f1(P.ach)} 次/小时 · 噪声 ${f1(P.noise)} dB(A) · 吹拂感 ${P.draftLevel} · 开窗 ${openStr}`;
+  const fs = Math.max(8.5, Math.min(12, 10.5 * camKf(cam) + 0.4));
+  ctx.save(); ctx.font = `600 ${fs}px ${FONT_UI}`;
+  const tw = ctx.measureText(txt).width + 14;
+  ctx.restore();
+  const leg = document.getElementById('legend');
+  const legTop = leg && leg.offsetParent ? leg.offsetTop : rect.y + rect.h - 38;
+  const hy = Math.min(rect.y + rect.h - 56, legTop - 16);
+  const bx = clamp(rect.x + rect.w / 2, rect.x + tw / 2 + 6, rect.x + rect.w - tw / 2 - 6);
+  drawPill(ctx, bx, hy, txt, 'info', 'center', fs);
+}
+
+/* ---------------- 第一人称自身手臂与手 ---------------- */
+function drawFpSelf(ctx, cam, rect) {
+  if (!fpSeat) return;
+  const info = SEAT_INFO[fpSeat];
+  const x0 = info.x0, yc = info.yc;
+  const grips = fpSeat === 'fl'
+    ? [[1.78, yc - 0.100, 1.150], [1.78, yc + 0.100, 1.150]]
+    : [[x0 - 0.18, yc - 0.08, 0.955], [x0 - 0.18, yc + 0.08, 0.955]];
+  const sleeve = info.shirt.map(v => Math.round(v * 0.86));
+  const sleeveDark = info.shirt.map(v => Math.round(v * 0.56));
+  const skin = info.skin.map(v => Math.round(v * 0.97));
+  ctx.save();
+  for (let i = 0; i < 2; i++) {
+    const g = grips[i];
+    if (!cam.ok(g[0], g[1], g[2])) continue;
+    const Z = cam.viewZ(g[0], g[1], g[2]);
+    if (Z < 0.14) continue;
+    const q = cam.proj(g[0], g[1], g[2]);
+    const scale = cam.pxScale(g[0], g[1], g[2]);
+    const wArm = clamp(0.072 * scale, 24, rect.w * 0.125);
+    const rHand = clamp(0.042 * scale, 11, rect.w * 0.04);
+    if (q[0] < rect.x - wArm * 2 || q[0] > rect.x + rect.w + wArm * 2 || q[1] > rect.y + rect.h + wArm * 2 || q[1] < rect.y - wArm) continue;
+    const sx = rect.x + (i === 0 ? rect.w * 0.05 : rect.w * 0.95);
+    const sy = rect.y + rect.h + wArm * 0.7;
+    const mx = (sx + q[0]) / 2 + (i === 0 ? -26 : 26), my = (sy + q[1]) / 2 + 14;
+    // 袖子（底描边 + 主色 + 暗侧）
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.strokeStyle = 'rgba(4,8,14,0.55)'; ctx.lineWidth = wArm + 6;
+    ctx.beginPath(); ctx.moveTo(sx, sy); ctx.quadraticCurveTo(mx, my, q[0], q[1]); ctx.stroke();
+    ctx.strokeStyle = rgba(sleeve, 0.95); ctx.lineWidth = wArm;
+    ctx.beginPath(); ctx.moveTo(sx, sy); ctx.quadraticCurveTo(mx, my, q[0], q[1]); ctx.stroke();
+    ctx.strokeStyle = rgba(sleeveDark, 0.75); ctx.lineWidth = wArm * 0.5;
+    ctx.beginPath(); ctx.moveTo(sx, sy); ctx.quadraticCurveTo(mx, my - wArm * 0.12, q[0], q[1] - wArm * 0.1); ctx.stroke();
+    // 手（椭圆）
+    ctx.fillStyle = rgba(skin, 0.97);
+    ctx.strokeStyle = rgba([96, 74, 56], 0.78); ctx.lineWidth = Math.max(1.2, rHand * 0.08);
+    ctx.beginPath(); ctx.ellipse(q[0], q[1], rHand * 1.08, rHand * 0.92, i === 0 ? -0.35 : 0.35, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    // 指缝
+    ctx.strokeStyle = rgba([150, 110, 84], 0.5); ctx.lineWidth = Math.max(1, rHand * 0.055);
+    for (const f of [-0.3, 0.05, 0.4]) {
+      ctx.beginPath();
+      ctx.moveTo(q[0] + f * rHand * 0.9, q[1] - rHand * 0.55);
+      ctx.lineTo(q[0] + f * rHand * 1.05, q[1] + rHand * 0.1);
+      ctx.stroke();
+    }
+    // 袖口
+    const ang = Math.atan2(q[1] - my, q[0] - mx);
+    const cx0 = q[0] - Math.cos(ang) * rHand * 1.2, cy0 = q[1] - Math.sin(ang) * rHand * 1.2;
+    const px0 = -Math.sin(ang), py0 = Math.cos(ang);
+    ctx.strokeStyle = rgba(sleeveDark, 0.92); ctx.lineWidth = wArm * 0.17;
+    ctx.beginPath();
+    ctx.moveTo(cx0 - px0 * wArm * 0.46, cy0 - py0 * wArm * 0.46);
+    ctx.lineTo(cx0 + px0 * wArm * 0.46, cy0 + py0 * wArm * 0.46);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/* ---------------- 人体拾取（正交/透视通用射线-AABB） ---------------- */
+function camRay(cam, mx, my) {
+  if (cam.persp) {
+    const X = (mx - cam.cx) / cam.focal, Y = (cam.cy - my) / cam.focal;
+    const d = [cam.f[0] + cam.r[0] * X + cam.u[0] * Y,
+               cam.f[1] + cam.r[1] * X + cam.u[1] * Y,
+               cam.f[2] + cam.r[2] * X + cam.u[2] * Y];
+    const l = Math.hypot(d[0], d[1], d[2]);
+    return { o: cam.eye, d: [d[0] / l, d[1] / l, d[2] / l] };
+  }
+  const X = (mx - cam.cx) / cam.s, Y = (cam.cy - my) / cam.s;
+  const o = [];
+  for (let i = 0; i < 3; i++) o.push(cam.t[i] + cam.r[i] * X + cam.u[i] * Y + cam.camDir[i] * 20);
+  return { o, d: [-cam.camDir[0], -cam.camDir[1], -cam.camDir[2]] };
+}
+function rayBox(o, d, b) {
+  let t0 = 0.001, t1 = 1e9;
+  for (let i = 0; i < 3; i++) {
+    if (Math.abs(d[i]) < 1e-9) { if (o[i] < b[i][0] || o[i] > b[i][1]) return null; continue; }
+    let a = (b[i][0] - o[i]) / d[i], c = (b[i][1] - o[i]) / d[i];
+    if (a > c) { const tmp = a; a = c; c = tmp; }
+    t0 = Math.max(t0, a); t1 = Math.min(t1, c);
+    if (t0 > t1) return null;
+  }
+  return t0;
+}
+function pickSeatAt(mx, my) {
+  if (!cssW || !cssH) return null;
+  let rects = [{ x: 0, y: 0, w: cssW, h: cssH, m: models.A }];
+  if (compare) {
+    const hw = Math.floor(cssW / 2);
+    rects = [{ x: 0, y: 0, w: hw, h: cssH, m: models.A }, { x: hw, y: 0, w: cssW - hw, h: cssH, m: models.B }];
+  }
+  let best = null, bestT = 1e9;
+  for (const rect of rects) {
+    if (mx < rect.x || mx > rect.x + rect.w) continue;
+    const cam = makeCam(rect, rect.m);
+    const ray = camRay(cam, mx, my);
+    for (const k of WKEYS) {
+      if (k === fpSeat) continue;
+      const info = SEAT_INFO[k];
+      const b = [[info.x0 - 0.46, info.x0 + 0.42], [info.yc - 0.28, info.yc + 0.28], [0.30, 1.47]];
+      const t = rayBox(ray.o, ray.d, b);
+      if (t != null && t < bestT) { bestT = t; best = k; }
+    }
+  }
+  return best;
+}
+
+/* ---------------- 场景总渲染 ---------------- */
+function drawSceneHalf(ctx, rect, m, tag, isActive) {
+  ctx.save();
+  ctx.beginPath(); ctx.rect(rect.x, rect.y, rect.w, rect.h); ctx.clip();
+  const cam = makeCam(rect, m);
+  roofAperture = (m.phys && m.phys.win && m.phys.win.sr && m.phys.win.sr.open) ? m.phys.win.sr : null;
+  drawBg(ctx, cam, rect, m);
+  drawCar(ctx, cam, m);
+  if (layers.pressure) drawPressureCloud(ctx, cam, m, rect);
+  if (layers.stream) drawStreamlines(ctx, cam, m);
+  if (layers.particles) drawParticles(ctx, cam, m);
+  if (cam.persp && layers.detail) {
+    // 第一人称：画面暗角 + 自己的手臂与手（随视角移动）
+    const g = ctx.createRadialGradient(cam.cx, cam.cy, Math.min(rect.w, rect.h) * 0.34, cam.cx, cam.cy, Math.max(rect.w, rect.h) * 0.72);
+    g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,0.5)');
+    ctx.fillStyle = g; ctx.fillRect(rect.x, rect.y, rect.w, rect.h);
+    drawFpSelf(ctx, cam, rect);
+  }
+  if (layers.pressure) drawPressureAndTags(ctx, cam, m, rect);
+  if (layers.notes) drawAnnotations(ctx, cam, m, rect);
+  drawHoverHint(ctx, cam, m, rect);
+  drawDirLabels(ctx, cam);
+  drawFpHud(ctx, cam, m, rect);
+  if (compare) {
+    drawPill(ctx, rect.x + 10, rect.y + 16, (tag === 'A' ? '工况 A' : '工况 B') + (isActive ? ' · 正在编辑' : ''),
+      isActive ? (tag === 'A' ? 'out' : 'warn') : 'closed', 'left', 11);
+  }
+  ctx.restore();
+}
+
+function renderScene() {
+  if (!cssW || !cssH || !models) return;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, cssW, cssH);
+  if (!compare) {
+    drawSceneHalf(ctx, { x: 0, y: 0, w: cssW, h: cssH }, models.A, 'A', true);
+  } else {
+    const halfW = Math.floor(cssW / 2);
+    drawSceneHalf(ctx, { x: 0, y: 0, w: halfW, h: cssH }, models.A, 'A', activeKey === 'A');
+    drawSceneHalf(ctx, { x: halfW, y: 0, w: cssW - halfW, h: cssH }, models.B, 'B', activeKey === 'B');
+    ctx.strokeStyle = 'rgba(90,110,135,0.5)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(halfW + 0.5, 8); ctx.lineTo(halfW + 0.5, cssH - 8); ctx.stroke();
+  }
+}
+
+
+/* =====================================================================
+   6. 数据面板 / 折线图 / 控件 / 主循环
+   ===================================================================== */
+const canvasEl = document.getElementById('scene');
+const ctx = canvasEl.getContext('2d');
+const panelDyn = $('#panelDynamic');
+let cssW = 0, cssH = 0, dpr = 1;
+let panelDirty = true, needsRedraw = true, sampleAcc = 0;
+let rafId = 0, lastTs = 0;
+const VIEW_LABEL = { side: '侧视剖面', top: '俯视', iso: '3D 透视', free: '自由视角 3D' };
+
+function makeModel(key) {
+  return {
+    key,
+    state: Object.assign({}, DEFAULT_STATE),
+    phys: null, field: null, streams: [],
+    c: 0, trend: [], pool: [], vt: 0, road: 0, preset: null, rate: 0
+  };
+}
+function applyPreset(m, i) {
+  const p = PRESETS[i];
+  m.state = Object.assign({}, m.state, { fl: 0, fr: 0, rl: 0, rr: 0, sr: 0 }, p.w, { v: p.v });
+  m.preset = i;
+  updateModel(m); syncControls(); panelDirty = true;
+}
+
+function rateOf(m) {
+  const P = m.phys;
+  return P.achS * (P.cInEff - m.c) + P.resuspCoef * P.gate - SETTLE_RATE * (m.c - P.cFloor);
+}
+
+function updateModel(m) {
+  m.phys = computePhysics(m.state);
+  m.field = buildField(m.phys);
+  m.streams = traceStreamlines(m.phys, m.field);
+  m.rate = rateOf(m);
+  panelDirty = true; needsRedraw = true;
+}
+
+function stepModel(m, dt) {
+  const P = m.phys; if (!P) return;
+  const dvt = dt * TS * timeMul;
+  m.vt += dvt;
+  m.road = (m.road || 0) + P.vms * dt * timeMul * 0.5;
+  const rate = rateOf(m);
+  m.rate = rate;
+  m.c = Math.max(0, m.c + rate * dt);
+  updateParticles(m, dt, dvt);
+}
+
+/* ---------------- 面板 HTML ---------------- */
+function comfortClass(level) {
+  return { '无': 'lv-mute', '低': 'lv-good', '轻微': 'lv-good', '中': 'lv-mid', '明显': 'lv-mid', '高': 'lv-bad', '强': 'lv-bad', '极强': 'lv-bad' }[level] || 'lv-mute';
+}
+function cardMetric(title, valHtml, subHtml) {
+  return `<div class="card metric"><div class="m-top"><span class="m-title">${title}</span><span class="m-val">${valHtml}</span></div><div class="m-sub">${subHtml}</div></div>`;
+}
+function metricSingle(m) {
+  const P = m.phys, rate = m.rate;
+  const windSub = `车速 ${P.v} km/h · 体感档位：<span class="em">${P.windGrade}</span> <span style="color:var(--dim)">（微风&lt;5.5 · 明显&lt;13.9 · 强风&lt;25 · 极强≥25 m/s）</span>`;
+  const qSub = `q = ½·1.225·(v/3.6)²；白话：气流迎面而来的动压头，速度翻倍则动压变 4 倍`;
+  let achSub;
+  if (P.A_W <= 1e-9) achSub = '车窗全关（含天窗）：无强制换气（ACH = 0，不计空调）';
+  else if (P.v <= 0.5) achSub = '车速为 0：没有前后压差，仅靠扩散与热浮力（ACH ≈ 0 次/小时）';
+  else achSub = `白话：每小时把整舱空气换完的次数 · 等效换气量 ≈ ${f0(P.ach * CABIN_VOL)} m³/h · 开窗面积 ${f2(P.A_W)} m² · 通气效率系数 ${(P.eff * 100).toFixed(0)}%${P.inferred ? '（推断）' : ''}`;
+  let noiseSub;
+  if (P.A_W <= 1e-9) noiseSub = '车窗全关：仅胎噪与车身风噪基线（不计空调 / 音响）';
+  else if (P.v <= 0) noiseSub = '车速为 0：无风噪，显示怠速环境本底 30.0 dB(A)';
+  else noiseSub = `车窗贡献 ${sgnStr(P.noiseDiff, 1)} dB(A)，叠加于闭窗基线 ${f1(P.nClosed)} dB(A)` + (P.buffetAmt > 0.25 ? `<span class="chip warn">叠加低频共振 ≈${BUFFET_HZ} Hz</span>` : '');
+  let pmChip;
+  if (rate > 0.04) pmChip = '<span class="chip dust">↑ 上升中</span>';
+  else if (rate < -0.04) pmChip = '<span class="chip green">↓ 下降中</span>';
+  else pmChip = '<span class="chip gray">≈ 平衡</span>';
+  const pmSub = `净变化 ${sgnStr(rate, 2)} μg/m³/s · 等效来流 ${f1(P.cInEff)} μg/m³ · 平衡浓度约 ${f0(P.cEq)} μg/m³ ${pmChip}`;
+  return cardMetric('相对气流速度', `${f1(P.vms)}<span class="u">m/s</span>`, windSub)
+    + cardMetric('动压 q', `${f1(P.q)}<span class="u">Pa</span>`, qSub)
+    + cardMetric('换气率 ACH', `${f1(P.ach)}<span class="u">次/小时</span>`, achSub)
+    + cardMetric('风噪估计', `${f1(P.noise)}<span class="u">dB(A)</span>`, noiseSub)
+    + cardMetric('车内颗粒物浓度', `${f1(m.c)}<span class="u">μg/m³</span>`, pmSub);
+}
+
+function metricCompare() {
+  const A = models.A, B = models.B, PA = A.phys, PB = B.phys;
+  const mk = (title, unit, va, vb, delta, sub) => `<div class="card metric">
+     <div class="m-top"><span class="m-title">${title}</span><span class="sec-note">${delta}</span></div>
+     <div class="cmp-row"><span class="cmp-side side-a">A</span><span class="cmp-val">${va}</span><span class="cmp-unit">${unit}</span></div>
+     <div class="cmp-row"><span class="cmp-side side-b">B</span><span class="cmp-val">${vb}</span><span class="cmp-unit">${unit}</span></div>
+     <div class="m-sub">${sub}</div></div>`;
+  const d = (a, b, dec) => `Δ(B−A) = ${sgnStr(b - a, dec)}`;
+  let out = '';
+  out += mk('相对气流速度', 'm/s', f1(PA.vms), f1(PB.vms), d(PA.vms, PB.vms, 1),
+    `A 体感：<span class="em">${PA.windGrade}</span>（${PA.v} km/h）· B 体感：<span class="em">${PB.windGrade}</span>（${PB.v} km/h）`);
+  out += mk('动压 q', 'Pa', f1(PA.q), f1(PB.q), d(PA.q, PB.q, 1), 'q = ½·1.225·(v/3.6)²');
+  out += mk('换气率 ACH', '次/小时', f1(PA.ach), f1(PB.ach), d(PA.ach, PB.ach, 1),
+    `A：${PA.regimeText}${PA.inferred ? '（推断）' : ''} · 开窗 ${f2(PA.A_W)} m²；B：${PB.regimeText}${PB.inferred ? '（推断）' : ''} · 开窗 ${f2(PB.A_W)} m²`);
+  out += mk('风噪估计', 'dB(A)', f1(PA.noise), f1(PB.noise), d(PA.noise, PB.noise, 1),
+    `闭窗基线 A ${f1(PA.nClosed)} / B ${f1(PB.nClosed)} dB(A)` + (PA.buffetAmt > 0.25 || PB.buffetAmt > 0.25 ? '<span class="chip warn">含低频共振项</span>' : ''));
+  out += mk('车内颗粒物浓度', 'μg/m³', f1(A.c), f1(B.c), d(A.c, B.c, 1),
+    `等效来流 A ${f1(PA.cInEff)} / B ${f1(PB.cInEff)} μg/m³ · 净变化 A ${sgnStr(A.rate, 2)} / B ${sgnStr(B.rate, 2)} μg/m³/s`);
+  return out;
+}
+
+function trendCardHTML() {
+  return `<div class="card sec" id="trendCard">
+    <div class="sec-head" style="margin-bottom:2px">
+      <div class="sec-title">车内颗粒物浓度趋势 <span class="sec-note">近 30 秒 · μg/m³</span></div>
+      <div class="trend-legend"><span><i style="background:#38bdf8"></i>A 车内</span>${compare ? '<span><i style="background:#fbbf24"></i>B 车内</span>' : ''}</div>
+    </div>
+    <canvas id="trendCanvas"></canvas>
+    <div class="trend-foot">斜率 = 换气稀释 / 外部进入 − 自然沉降；曲线升高说明外部颗粒物净进入（含尾流扬尘回吸），下降说明车内正在变干净。</div>
+  </div>`;
+}
+
+function comfortRowHTML(name, level, reason) {
+  return `<div class="cf-row"><div class="cf-head"><span class="cf-name">${name}</span><span class="cf-lvl ${comfortClass(level)}">${level}</span></div><div class="cf-reason">${reason}</div></div>`;
+}
+function comfortSingle(P) {
+  return `<div class="card sec"><div class="sec-head" style="margin-bottom:1px"><div class="sec-title">体感与舒适度</div><span class="sec-note">分档 + 原因</span></div>`
+    + comfortRowHTML('吹拂感', P.draftLevel, P.draftReason)
+    + comfortRowHTML('耳压不适风险', P.earLevel, P.earReason)
+    + comfortRowHTML('灰尘侵入风险', P.dustLevel, P.dustReason)
+    + '</div>';
+}
+function comfortCompare() {
+  const PA = models.A.phys, PB = models.B.phys;
+  const row = (name, lvA, lvB, rA, rB) => `<div class="cf-row">
+     <div class="cf-head"><span class="cf-name">${name}</span><span class="cf-cmp"><span class="cf-lvl ${comfortClass(lvA)}">A ${lvA}</span> <span class="cf-lvl ${comfortClass(lvB)}">B ${lvB}</span></span></div>
+     <div class="cf-reason">A：${rA}<br>B：${rB}</div></div>`;
+  return `<div class="card sec"><div class="sec-head" style="margin-bottom:1px"><div class="sec-title">体感与舒适度</div><span class="sec-note">A ｜ B 并列</span></div>`
+    + row('吹拂感', PA.draftLevel, PB.draftLevel, PA.draftReason, PB.draftReason)
+    + row('耳压不适风险', PA.earLevel, PB.earLevel, PA.earReason, PB.earReason)
+    + row('灰尘侵入风险', PA.dustLevel, PB.dustLevel, PA.dustReason, PB.dustReason)
+    + '</div>';
+}
+
+function drawTrend() {
+  const cv = $('#trendCanvas'); if (!cv) return;
+  const wCss = cv.clientWidth || 360, hCss = 96;
+  const dprT = Math.min(window.devicePixelRatio || 1, 2);
+  if (cv.width !== Math.round(wCss * dprT) || cv.height !== Math.round(hCss * dprT)) {
+    cv.width = Math.round(wCss * dprT); cv.height = Math.round(hCss * dprT);
+  }
+  const c = cv.getContext('2d');
+  c.setTransform(dprT, 0, 0, dprT, 0, 0);
+  c.clearRect(0, 0, wCss, hCss);
+  const padL = 32, padR = 8, padT = 8, padB = 16;
+  const x0 = padL, x1 = wCss - padR, y0 = padT, y1 = hCss - padB;
+  const tMax = Math.max(30, simT), tMin = tMax - 30;
+  const seriesDef = [{ m: models.A, color: '#38bdf8' }];
+  if (compare) seriesDef.push({ m: models.B, color: '#fbbf24' });
+  let maxVal = 0;
+  for (const sd of seriesDef) for (const pt of sd.m.trend) if (pt.t >= tMin - 0.01 && pt.c > maxVal) maxVal = pt.c;
+  const yMax = Math.max(80, Math.ceil(maxVal * 1.25 / 40) * 40);   // 纵轴自适应：至少 0–80，向上取 40 的整数倍
+  const mapX = t => x0 + (clamp(t, tMin, tMax) - tMin) / (tMax - tMin) * (x1 - x0);
+  const mapY = v => y1 - clamp(v, 0, yMax) / yMax * (y1 - y0);
+  c.font = '9px system-ui,"Microsoft YaHei",sans-serif';
+  c.strokeStyle = 'rgba(120,140,165,0.16)'; c.lineWidth = 1;
+  c.fillStyle = '#6b7580'; c.textAlign = 'right'; c.textBaseline = 'middle';
+  for (let k = 0; k <= 4; k++) {
+    const v = yMax * k / 4;
+    const yy = Math.round(mapY(v)) + 0.5;
+    c.beginPath(); c.moveTo(x0, yy); c.lineTo(x1, yy); c.stroke();
+    c.fillText(String(Math.round(v)), x0 - 4, yy);
+  }
+  c.textBaseline = 'top';
+  c.textAlign = 'left'; c.fillText('30 秒前', x0, y1 + 3);
+  c.textAlign = 'right'; c.fillText('现在', x1, y1 + 3);
+  const drawSeries = (m, color) => {
+    const pts = m.trend.filter(pt => pt.t >= tMin - 0.01);
+    if (!pts.length) return;
+    c.lineJoin = 'round'; c.lineCap = 'round';
+    if (pts.length > 1) {
+      c.beginPath();
+      c.moveTo(mapX(pts[0].t), y1);
+      for (const pt of pts) c.lineTo(mapX(pt.t), mapY(pt.c));
+      c.lineTo(mapX(pts[pts.length - 1].t), y1);
+      c.closePath();
+      const g = c.createLinearGradient(0, y0, 0, y1);
+      g.addColorStop(0, color + '40'); g.addColorStop(1, color + '00');
+      c.fillStyle = g; c.fill();
+    }
+    c.strokeStyle = color; c.lineWidth = 1.8;
+    c.beginPath();
+    pts.forEach((pt, i) => { const xx = mapX(pt.t), yy = mapY(pt.c); i ? c.lineTo(xx, yy) : c.moveTo(xx, yy); });
+    c.stroke();
+    const last = pts[pts.length - 1];
+    c.fillStyle = color;
+    c.beginPath(); c.arc(mapX(last.t), mapY(last.c), 3, 0, Math.PI * 2); c.fill();
+    c.strokeStyle = '#0d1117'; c.lineWidth = 1; c.stroke();
+  };
+  for (const sd of seriesDef) drawSeries(sd.m, sd.color);
+}
+
+function renderPanel() {
+  if (!models) return;
+  const A = models.A, B = models.B, PA = A.phys, PB = B.phys;
+  let html = `<div class="sec-head" style="padding:0 3px 0 2px;margin-bottom:0">
+    <div class="sec-title"><span class="live-dot ${playing ? '' : 'paused'}"></span>实时数据面板</div>
+    <span class="sec-note">${compare ? 'A/B 对比：A（青） vs B（琥珀）' : '工况 A'}</span></div>`;
+  if (!compare) {
+    html += `<div class="card sec">
+      <div class="sec-title">主导气流方向</div>
+      <div class="dir-main">${PA.dirText}</div>
+      <div class="dir-sub">${PA.dirSub}</div></div>`;
+    html += metricSingle(A);
+    html += trendCardHTML();
+    html += comfortSingle(PA);
+  } else {
+    html += `<div class="card sec"><div class="sec-title">主导气流方向</div>
+      <div class="dir-row"><div class="dir-main"><span class="dir-side side-a">A</span>${PA.dirText}</div><div class="dir-sub">${PA.dirSub}</div></div>
+      <div class="dir-row"><div class="dir-main"><span class="dir-side side-b">B</span>${PB.dirText}</div><div class="dir-sub">${PB.dirSub}</div></div></div>`;
+    html += metricCompare();
+    html += trendCardHTML();
+    html += comfortCompare();
+  }
+  panelDyn.innerHTML = html;
+  drawTrend();
+}
+
+/* ---------------- 控件同步 ---------------- */
+function setFill(input, pct) { input.style.setProperty('--fill', clamp(pct, 0, 100) + '%'); }
+
+function refreshBadges() {
+  const m = models[activeKey];
+  const txt = m.preset != null ? PRESETS[m.preset].explain : m.phys.principle;
+  $('#principleText').textContent = (compare ? activeKey + '｜' : '') + txt;
+  $('#principleBar').title = txt;
+  $('#viewBadge').textContent = fpSeat
+    ? `第一人称 · ${SEAT_INFO[fpSeat].label} · ${compare ? 'A/B 对比（左 A · 右 B）' : '工况 A'}`
+    : `${VIEW_LABEL[view]} · ${compare ? 'A/B 对比（左 A · 右 B）' : '工况 A'}`;
+}
+
+function syncControls() {
+  const m = models[activeKey], s = m.state;
+  const vs = $('#vSlider'); vs.value = s.v; setFill(vs, s.v / 160 * 100);
+  $('#vOut').textContent = `${s.v} km/h · ${f1(s.v / 3.6)} m/s`;
+  for (const k of ALLW) {
+    const inp = $(`[data-ws="${k}"]`); inp.value = s[k]; setFill(inp, s[k]);
+    $(`[data-wv="${k}"]`).textContent = s[k] + '%';
+    const btn = $(`.wc-toggle[data-w="${k}"]`);
+    btn.textContent = s[k] > 0 ? '开' : '关';
+    btn.classList.toggle('on', s[k] > 0);
+  }
+  const cs = $('#cleanSlider'); cs.value = s.clean; setFill(cs, s.clean);
+  $('#cleanOut').textContent = s.clean + '%';
+  $('#cleanSub').textContent = `初始悬浮颗粒物 ≈ ${f1(initConc(s.clean))} μg/m³（100 = 洁净，0 = 明显积尘）`;
+  const ds = $('#dustSlider'); ds.value = s.dust; setFill(ds, s.dust);
+  $('#dustOut').textContent = s.dust + '%';
+  $('#dustSub').textContent = `车外颗粒物 ≈ ${f0(s.dust * 1.8)} μg/m³（0 = 洁净，100 = 重度扬尘）`;
+  const gs = $('#gainSlider'); gs.value = gain; setFill(gs, (gain - 0.5) / 1.5 * 100);
+  $('#gainOut').textContent = gain.toFixed(1) + '×';
+  const ds2 = $('#densitySlider'); ds2.value = streamDensity; setFill(ds2, (streamDensity - 0.3) / 1.7 * 100);
+  $('#densityOut').textContent = streamDensity.toFixed(1) + '×';
+  $$('#presetBar .preset').forEach((b, i) => b.classList.toggle('on', m.preset === i));
+  $('#playBtn').textContent = playing ? '暂停' : '播放';
+  $('#slowBtn').classList.toggle('on', timeMul < 1);
+  $('#compareBtn').classList.toggle('on', compare);
+  $('#abSwitch').classList.toggle('show', compare);
+  $$('#abSwitch .btn').forEach(b => b.classList.toggle('on', b.dataset.side === activeKey));
+  refreshBadges();
+}
+
+function editActive(fn) {
+  const m = models[activeKey];
+  fn(m);
+  m.preset = null;
+  updateModel(m);
+  syncControls();
+}
+
+/* ---------------- 构建静态控件 ---------------- */
+function buildWindowCards() {
+  $('#winGrid').innerHTML = ALLW.map(k => `
+    <div class="win-card">
+      <div class="wc-head">
+        <span class="wc-name"><b>${WSHORT[k]}</b>${WNAME[k]}</span>
+        <button class="wc-toggle" data-w="${k}" title="开 / 关（100% ↔ 0%）">开</button>
+        <output class="wc-val" data-wv="${k}">100%</output>
+      </div>
+      <input type="range" min="0" max="100" step="10" value="100" data-ws="${k}" aria-label="${k === 'sr' ? '天窗' : WNAME[k] + '窗'}开度">
+    </div>`).join('');
+}
+function buildPresets() {
+  $('#presetBar').innerHTML = PRESETS.map((p, i) =>
+    `<button class="preset" data-p="${i}" title="${p.explain}"><span class="p-idx">${i + 1}</span>${p.name}</button>`).join('');
+}
+
+/* ---------------- 事件 ---------------- */
+function bindEvents() {
+  $('#vSlider').addEventListener('input', e => { editActive(m => { m.state.v = +e.target.value; }); });
+  const grid = $('#winGrid');
+  grid.addEventListener('input', e => {
+    const k = e.target.dataset.ws; if (!k) return;
+    editActive(m => { m.state[k] = +e.target.value; });
+  });
+  grid.addEventListener('click', e => {
+    const btn = e.target.closest('.wc-toggle'); if (!btn) return;
+    const k = btn.dataset.w; editActive(m => { m.state[k] = m.state[k] > 0 ? 0 : 100; });
+  });
+  $('#cleanSlider').addEventListener('input', e => {
+    const m = models[activeKey], nv = +e.target.value, old = m.state.clean;
+    m.c = Math.max(0, m.c + initConc(nv) - initConc(old));
+    m.state.clean = nv; m.preset = null;
+    updateModel(m); syncControls();
+  });
+  $('#dustSlider').addEventListener('input', e => { editActive(m => { m.state.dust = +e.target.value; }); });
+  $('#gainSlider').addEventListener('input', e => {
+    gain = +e.target.value;
+    syncControls(); needsRedraw = true;    // 仅视觉：不重算物理、不改数据
+  });
+  $('#densitySlider').addEventListener('input', e => {
+    streamDensity = +e.target.value;
+    for (const k of ['A', 'B']) updateModel(models[k]);   // 仅重算流线种子密度，物理数值不变
+    syncControls(); needsRedraw = true;
+  });
+  $('#presetBar').addEventListener('click', e => {
+    const btn = e.target.closest('.preset'); if (!btn) return;
+    applyPreset(models[activeKey], +btn.dataset.p);
+  });
+  $('#viewSwitch').addEventListener('click', e => {
+    const b = e.target.closest('[data-view]'); if (!b) return;
+    setCamPreset(b.dataset.view);
+  });
+  // 画布交互：中键拖动旋转（第一人称下只转头、不移动位置）；悬停人体高亮；左键点击进入/切换第一人称；滚轮缩放
+  let camDrag = null;       // 中键（或触屏拖动）旋转
+  let clickCand = null;     // 左键 / 轻触 点击候选
+  const localPos = e => { const r = canvasEl.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  const updateHover = e => {
+    const p = localPos(e);
+    const h = pickSeatAt(p[0], p[1]);
+    if (h !== hoverSeat) {
+      hoverSeat = h;
+      canvasEl.style.cursor = h ? 'pointer' : (camDrag ? 'grabbing' : 'default');
+      needsRedraw = true;
+    }
+  };
+  const doClickAt = (mx, my) => {
+    const seat = pickSeatAt(mx, my);
+    if (seat && seat !== fpSeat) enterFP(seat);
+  };
+  canvasEl.addEventListener('pointerdown', e => {
+    if (e.pointerType === 'mouse') {
+      if (e.button === 1) {
+        camDrag = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: 0 };
+        try { canvasEl.setPointerCapture(e.pointerId); } catch (err) {}
+        canvasEl.classList.add('rotating');
+        e.preventDefault();
+      } else if (e.button === 0) {
+        clickCand = { id: e.pointerId, x: e.clientX, y: e.clientY };
+      }
+      return;
+    }
+    // 触屏 / 触控笔：先记为点击候选，移动超过阈值才转为拖动旋转
+    clickCand = { id: e.pointerId, x: e.clientX, y: e.clientY, touchLike: true };
+    try { canvasEl.setPointerCapture(e.pointerId); } catch (err) {}
+  });
+  canvasEl.addEventListener('pointermove', e => {
+    if (clickCand && clickCand.touchLike && e.pointerId === clickCand.id && !camDrag) {
+      if (Math.hypot(e.clientX - clickCand.x, e.clientY - clickCand.y) > 6) {
+        camDrag = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: 0 };
+        clickCand = null;
+        canvasEl.classList.add('rotating');
+      }
+    }
+    if (camDrag && e.pointerId === camDrag.id) {
+      const dx = e.clientX - camDrag.x, dy = e.clientY - camDrag.y;
+      camDrag.x = e.clientX; camDrag.y = e.clientY;
+      camDrag.moved += Math.hypot(dx, dy);
+      if (!dx && !dy) return;
+      if (fpSeat) {
+        // 第一人称：只转动视线，位置固定
+        fpYaw = ((fpYaw + dx * 0.30) % 360 + 360) % 360;
+        fpPitch = clamp(fpPitch + dy * 0.26, -70, 70);
+      } else {
+        camAz = ((camAz - dx * 0.42) % 360 + 360) % 360;
+        camEl = clamp(camEl + dy * 0.32, CAM_LIMIT.elMin, CAM_LIMIT.elMax);
+        if (view !== 'free') {
+          view = 'free';
+          $$('#viewSwitch .btn').forEach(x => x.classList.remove('on'));
+          refreshBadges();
+        }
+      }
+      needsRedraw = true;
+      return;
+    }
+    if (e.pointerType === 'mouse') updateHover(e);
+  });
+  canvasEl.addEventListener('pointerup', e => {
+    if (camDrag && e.pointerId === camDrag.id) {
+      const wasTap = e.pointerType !== 'mouse' && camDrag.moved < 6;
+      camDrag = null; canvasEl.classList.remove('rotating');
+      if (wasTap) { const p = localPos(e); doClickAt(p[0], p[1]); }
+    }
+    if (clickCand && e.pointerId === clickCand.id) {
+      const c = clickCand; clickCand = null;
+      if (Math.hypot(e.clientX - c.x, e.clientY - c.y) < 5) { const p = localPos(e); doClickAt(p[0], p[1]); }
+    }
+    if (e.pointerType === 'mouse') updateHover(e);
+    canvasEl.style.cursor = hoverSeat ? 'pointer' : 'default';
+  });
+  canvasEl.addEventListener('pointercancel', e => {
+    if (camDrag && e.pointerId === camDrag.id) { camDrag = null; canvasEl.classList.remove('rotating'); }
+    if (clickCand && e.pointerId === clickCand.id) clickCand = null;
+  });
+  canvasEl.addEventListener('pointerleave', () => {
+    if (!camDrag && hoverSeat) { hoverSeat = null; canvasEl.style.cursor = 'default'; needsRedraw = true; }
+  });
+  canvasEl.addEventListener('mousedown', e => { if (e.button === 1) e.preventDefault(); });
+  canvasEl.addEventListener('auxclick', e => { if (e.button === 1) e.preventDefault(); });
+  canvasEl.addEventListener('wheel', e => {
+    e.preventDefault();
+    if (fpSeat) fpZoom = clamp(fpZoom * Math.exp(-e.deltaY * 0.0012), 0.7, 1.8);
+    else camZoom = clamp(camZoom * Math.exp(-e.deltaY * 0.0012), CAM_LIMIT.zoomMin, CAM_LIMIT.zoomMax);
+    needsRedraw = true;
+  }, { passive: false });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && fpSeat) exitFP(false);
+  });
+  $('#fpExit').addEventListener('click', () => exitFP(false));
+  $('#layerToggles').addEventListener('click', e => {
+    const b = e.target.closest('[data-layer]'); if (!b) return;
+    const l = b.dataset.layer; layers[l] = !layers[l];
+    b.classList.toggle('on', layers[l]); needsRedraw = true;
+  });
+  $('#playBtn').addEventListener('click', () => {
+    playing = !playing; if (playing) lastTs = 0;
+    syncControls(); panelDirty = true; needsRedraw = true;
+  });
+  $('#slowBtn').addEventListener('click', () => { timeMul = timeMul === 1 ? 0.25 : 1; syncControls(); });
+  $('#resetBtn').addEventListener('click', () => {
+    const m = models[activeKey];
+    m.state = Object.assign({}, DEFAULT_STATE);
+    m.preset = null;
+    m.c = initConc(75);
+    m.trend = [{ t: simT, c: m.c }];
+    m.pool.forEach(p => { p.active = false; });
+    m.vt = 0; m.road = 0;
+    updateModel(m); syncControls(); panelDirty = true;
+  });
+  $('#compareBtn').addEventListener('click', () => {
+    compare = !compare;
+    if (!compare) activeKey = 'A';
+    for (const k of ['A', 'B']) { models[k].rate = rateOf(models[k]); }
+    syncControls(); panelDirty = true; needsRedraw = true;
+  });
+  $('#abSwitch').addEventListener('click', e => {
+    const b = e.target.closest('[data-side]'); if (!b) return;
+    activeKey = b.dataset.side;
+    syncControls(); panelDirty = true; needsRedraw = true;
+  });
+  window.addEventListener('resize', resizeScene);
+  if (window.ResizeObserver) new ResizeObserver(() => resizeScene()).observe($('#canvasWrap'));
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { if (rafId) { cancelAnimationFrame(rafId); rafId = 0; } }
+    else if (!rafId) { lastTs = 0; rafId = requestAnimationFrame(frame); }
+  });
+}
+
+/* ---------------- 主循环 ---------------- */
+function resizeScene() {
+  const wrap = $('#canvasWrap');
+  const r = wrap.getBoundingClientRect();
+  const w = Math.max(280, Math.floor(r.width)), h = Math.max(200, Math.floor(r.height));
+  dpr = Math.min(window.devicePixelRatio || 1, 2);
+  if (cssW !== w || cssH !== h || canvasEl.width !== Math.round(w * dpr) || canvasEl.height !== Math.round(h * dpr)) {
+    cssW = w; cssH = h;
+    canvasEl.width = Math.round(w * dpr); canvasEl.height = Math.round(h * dpr);
+    canvasEl.style.width = w + 'px'; canvasEl.style.height = h + 'px';
+    needsRedraw = true;
+  }
+}
+
+function frame(ts) {
+  rafId = requestAnimationFrame(frame);
+  if (document.hidden) return;
+  const now = ts / 1000;
+  let dt = lastTs ? now - lastTs : 0.016;
+  lastTs = now;
+  dt = Math.min(dt, 0.05);
+  if (playing && dt > 0) {
+    simT += dt;
+    const sides = compare ? ['A', 'B'] : ['A'];
+    for (const k of sides) stepModel(models[k], dt);
+    sampleAcc += dt;
+    if (sampleAcc >= 0.25) {
+      sampleAcc = 0;
+      for (const k of sides) {
+        const m = models[k];
+        m.trend.push({ t: simT, c: m.c });
+        while (m.trend.length && m.trend[0].t < simT - 31) m.trend.shift();
+      }
+      panelDirty = true;
+    }
+    needsRedraw = true;
+  }
+  if (needsRedraw) { needsRedraw = false; renderScene(); }
+  if (panelDirty) { panelDirty = false; renderPanel(); }
+}
+
+/* ---------------- 初始化 ---------------- */
+function init() {
+  buildWindowCards();
+  buildPresets();
+  models = { A: makeModel('A'), B: makeModel('B') };
+  for (const k of ['A', 'B']) {
+    const m = models[k];
+    m.c = initConc(m.state.clean);
+    m.trend = [{ t: 0, c: m.c }];
+    updateModel(m);
+  }
+  bindEvents();
+  resizeScene();
+  syncControls();
+  panelDirty = true; needsRedraw = true;
+  rafId = requestAnimationFrame(frame);
+}
+
+// 调试/自检钩子（不影响页面行为）
+window.__airflow = {
+  get models() { return models; },
+  get flags() { return { view, cam: { az: camAz, el: camEl, zoom: camZoom }, fp: fpSeat ? { seat: fpSeat, yaw: fpYaw, pitch: fpPitch, zoom: fpZoom, eye: fpEye(fpSeat) } : null, hover: hoverSeat, compare, activeKey, gain, streamDensity, playing, timeMul, simT }; },
+  computePhysics, PRESETS, initConc
+};
+
+init();
+</script>
+</body>
+</html>
